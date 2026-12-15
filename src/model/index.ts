@@ -10,3 +10,4 @@ export * as sea from './sea';
 export * as link from './link';
 export * as phy from './phy';
 export * as links from './links';
+export * as mesh from './mesh';

@@ -1,6 +1,6 @@
 # Maritime Mesh Planner — SPEC
 
-**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.4, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
+**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.5, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
 
 This is the source of truth for the build. `CLAUDE.md` in the repo root points here. Read this file in full and use Plan Mode before writing code. Accuracy of the physics and the network model matters more than features: every number the app shows must be traceable to an equation in this spec, a cited datasheet value, or a parameter clearly labelled as assumed or calibrated.
 
@@ -202,6 +202,15 @@ The C2 requirement for a logistics mission is that both C2 flows are met at the 
 - Report per node: airtime it transmits, airtime it hears (busy fraction), and the flows it relays.
 - **Latency:** per hop, a frame or slot delay (default 10 ms, editable), plus queuing from a simple M/D/1 approximation at each hop's airtime load, plus serialisation time. The UI shows end-to-end latency per flow.
 
+### 6.7a Interpretation (v1.5, agreed with Shane 16 Dec 2026)
+
+- Link capacity c is each direction's 95 % planning rate (§5.2). Routes use only pairs usable both ways, so no routed link has outage above 5 % and the §6.6 outage penalty never applies.
+- Interference uses mean received power: t is heard at r when the mean SNR ≥ lowest mode's required SNR − 6 dB.
+- N in η(N) for a clique counts every node within hearing range (either direction) of the clique's nodes, including idle nodes.
+- Strict priority by each class's priority number (default C2 1, relay status 2, video 3; **assumed**, editable in `public/data/presets/mesh.json`). Within a class, flows share a common scale α of their demand, max-min fair by progressive filling, served at most up to demand. Reported separately: the C2 margin (the largest common α the C2 flows could reach; requirement ≥ 2×) and each flow's achievable rate in the airtime left by higher classes. Video rate is per flow; camera/codec presets come with the UI.
+- Relay status flows run from each relay to the controlling station.
+- Latency per hop: slot delay + serialisation (packet/c) + M/D/1 wait ρ·S/(2(1−ρ)), with ρ the busiest containing clique's used share of its usable airtime. Packet sizes (**assumed**): C2 64 B, telemetry 128 B, video 1,316 B.
+
 ### 6.8 Validation of the mesh model
 
 Unit tests must cover at least: the single-hop case (throughput = c·η(2)); equal and unequal chains in one collision domain (6.4); a long chain with spatial reuse; two flows sharing a relay; the effect of adding idle nodes through η(N); and the LP ideal matching the analytical result for chains. Each test compares against a hand-calculated value in the test file.
@@ -383,6 +392,7 @@ Out of scope for v1, but design for it now.
 - PHY numerology: subcarriers, symbol time, guard interval, and data rate per mode and bandwidth.
 - SNR thresholds per mode, receiver noise figure, and Tx power per band for BluSDR-6, 30 and 90.
 - Routing metric used by the mesh, and the maximum recommended hop count.
+- Traffic prioritisation: does MeshUltra prioritise C2 over video, and how (the model assumes strict priority, §6.7a)?
 - Interference behaviour with many nodes in range, and any spatial reuse.
 - MIMO mode (space-time coding, MRC or spatial multiplexing) and the resulting combining gain (the model assumes 3 dB, §4.6).
 - Is "up to 87 Mbps" a two-stream figure, PHY rate or after MAC overhead? (If after MAC, §6.4 would count overhead twice.) Which MeshUltra variant (-M, -80 or -X) will NMP1983 use, and at what channel bandwidth?
