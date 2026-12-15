@@ -1,6 +1,6 @@
 # Maritime Mesh Planner — SPEC
 
-**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.5, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
+**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.6, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
 
 This is the source of truth for the build. `CLAUDE.md` in the repo root points here. Read this file in full and use Plan Mode before writing code. Accuracy of the physics and the network model matters more than features: every number the app shows must be traceable to an equation in this spec, a cited datasheet value, or a parameter clearly labelled as assumed or calibrated.
 
@@ -194,6 +194,8 @@ The C2 requirement for a logistics mission is that both C2 flows are met at the 
 - Route each flow on the path that minimises total airtime, using the expected transmission time metric: the sum over hops of 1/c_l, with a penalty for links whose outage probability is above 5%. This mirrors how capacity-aware mesh routing behaves and avoids long, slow hops.
 - Also compute and display the minimum-hop route for comparison, since some mesh implementations prefer it.
 - Provide an "ideal" mode that solves the multi-commodity max-flow linear programme under the clique constraints, splitting flows across paths. This gives the theoretical best and shows how close single-path routing gets. Use a bundled LP solver (for example javascript-lp-solver or HiGHS compiled to WebAssembly).
+
+v1.6: implemented with HiGHS (npm `highs` 1.16.0, WebAssembly, bundled). One LP per priority class maximises the class's common scale t with higher classes fixed at their served rates, over the maximal cliques of the conflict graph of all usable links; achievable = t·d, served = min(t, 1)·d, and for C2 t is the ideal margin. Only the common level is maximised (first step of max-min). Unroutable flows are served 0 rather than forcing t = 0.
 
 ### 6.7 Allocation and results
 
