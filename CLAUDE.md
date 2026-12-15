@@ -43,5 +43,12 @@ Planning tool for maritime mesh networks of DTC BluSDR radios: ground stations, 
   - Amazon Leo for Government is a candidate for higher-rate links, pending its usage terms and coverage.
 - **Dynamic control (SPEC §12)** is advisory only: an operator approves every move, the planner fails safe, and every recommendation and decision is logged.
 
+## Layout (milestone 1)
+- `src/model/propagation/`: verbatim copy of uasrange `src/model` at `d032cf3`. Don't edit; if you must, log it in its `SOURCE.md` and update the hash (`scripts/source-manifest.test.ts` enforces this).
+- `src/model/checks/`: spec checks that aren't part of a module (§7.1 horizons, headless run). New modules go beside `propagation/` with their own tests.
+- `npm test` = `tsc` (app) + `tsc -p tsconfig.model.json` (src/model against Node 22 globals only, no DOM) + Vitest. `types/model-node.d.ts` is a type-only shim for `BlobPart`.
+- `npm run build:public` rounds fixture positions (same plugin as uasrange) and runs `scripts/verify-public.mjs`.
+- No CI yet (local `npm test` only, Shane's choice).
+
 ## Status
-- Not started. Next: milestone 1 in SPEC §10 (copy the propagation core and get its tests passing).
+- Milestone 1 done (15 Dec 2026). Next: milestone 2 in SPEC §10 (sea state, USV heave, wave blockage, elevation patterns, diversity combining).

@@ -1,0 +1,15 @@
+{
+  // Headless model check (CLAUDE.md, SPEC §12): src/model must compile against Node's globals
+  // only (no DOM lib), so the future ground control station add-on can run it under Node 22.
+  // Web APIs that Node also provides (structuredClone, TextEncoder, CompressionStream...) pass;
+  // browser-only ones (window, document, localStorage...) are type errors.
+  // Test files are excluded here (they are type-checked by tsconfig.json) so that no test
+  // dependency can pull DOM types into this check.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["node"]
+  },
+  "include": ["src/model", "types/model-node.d.ts"],
+  "exclude": ["src/model/**/*.test.ts"]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "meshsimulation",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.model.json",
+    "build": "npm run typecheck && vite build",
+    "build:public": "npm run typecheck && PUBLIC_BUILD=true vite build && node scripts/verify-public.mjs",
+    "preview": "vite preview",
+    "test": "npm run typecheck && vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}
