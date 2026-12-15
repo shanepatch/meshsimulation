@@ -19,7 +19,7 @@
       "note": "BluSDR-90 at Beecroft per Flight Technologies, Dec 2026" },
     { "id": "bellambi-tracker", "name": "Bellambi antenna tracker", "kind": "ground", "radio": "blusdr-30", "antenna": "bellambi-panel-16",
       "antennaHeightM": { "value": 14, "source": "integrator", "ref": "Flight Technologies, Dec 2026 (approx., AMSL)" },
-      "feederLossDb": { "value": 0.2, "source": "assumed", "note": "≈40 cm feeder inside the tracker (Flight Technologies)" },
+      "feederLossDb": { "value": 0.5, "source": "assumed", "note": "≈40 cm coax inside the tracker plus 2 connectors (Flight Technologies; aligned with the Range Planner update)" },
       "trackPeer": true,
       "note": "BluSDR-30 inside the tracker; a BluSDR-90 can be connected" }
   ]
