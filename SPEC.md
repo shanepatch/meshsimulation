@@ -1,6 +1,6 @@
 # Maritime Mesh Planner — SPEC
 
-**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.1, 4 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
+**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.2, 15 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
 
 This is the source of truth for the build. `CLAUDE.md` in the repo root points here. Read this file in full and use Plan Mode before writing code. Accuracy of the physics and the network model matters more than features: every number the app shows must be traceable to an equation in this spec, a cited datasheet value, or a parameter clearly labelled as assumed or calibrated.
 
@@ -250,13 +250,13 @@ This is the scenario that motivated the tool. Ship it as a built-in example scen
   - geostationary satellite C2 for the UAV in the middle leg (Viasat Velaris), with the ships reaching each other's ground station over the internet (6.9).
 - **The question the team is debating:** cheap, persistent USV relays versus fewer high relay UAVs versus satellite C2. The optimiser and the comparison view must make this trade-off explicit in terms of assets, cost, C2 margin, latency, video rate and single-failure robustness. The app should present the evidence, not take a side.
 
-**Radio horizon sanity checks (4/3 earth; must be unit tests).** Horizon distance to sea level √(2·a·h): 25 m mast 20.6 km; 30 ft deck 12.5 km; 400 ft 45.5 km; 200 ft 32.2 km; USV antenna 1.5 m 5.0 km (1.0 m 4.1 km); 150 m tether 50.5 km; 4,000 ft 143.9 km; 5,000 ft 160.9 km. Link horizons are the sums, for example:
+**Radio horizon sanity checks (4/3 earth; must be unit tests).** Horizon distance to sea level √(2·a·h): 25 m mast 20.6 km; 30 ft deck 12.5 km; 400 ft 45.5 km; 200 ft 32.2 km; USV antenna 1.5 m 5.0 km (1.0 m 4.1 km); 150 m tether 50.5 km; 4,000 ft 143.9 km; 5,000 ft 160.9 km. Link horizons are the sums of the unrounded distances (v1.2: two rows corrected from sums of rounded values), for example:
 
 | Link | Radio horizon |
 |---|---|
 | Ship mast (25 m) ↔ UAV at 400 ft | 66.1 km |
-| USV (1.5 m) ↔ UAV at 400 ft | 50.5 km |
-| USV (1.5 m) ↔ ship mast (25 m) | 25.6 km |
+| USV (1.5 m) ↔ UAV at 400 ft | 50.6 km |
+| USV (1.5 m) ↔ ship mast (25 m) | 25.7 km |
 | USV (1.5 m) ↔ USV (1.5 m) | 10.1 km |
 | Relay at 5,000 ft ↔ UAV at 400 ft | 206.4 km |
 | Relay at 5,000 ft ↔ ship mast (25 m) | 181.5 km |
