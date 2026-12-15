@@ -1,0 +1,26 @@
+{
+  "$comment": "Platform presets (SPEC §3, §7.1). Heights: AMSL for ground stations and UAVs, above waterline for ships and USVs.",
+  "platforms": [
+    { "id": "arace-phoenix", "name": "ARACE Phoenix (UAV)", "kind": "uav", "radio": "blusdr-30", "antenna": "uav-omni",
+      "airframeLossDb": { "value": 2, "source": "integrator", "ref": "UAS Range Planner fixtures" },
+      "feederLossDb": { "value": 0.5, "source": "integrator", "ref": "UAS Range Planner fixtures" },
+      "altitudeHoldSigmaM": { "value": 5, "source": "assumed", "ref": "SPEC §4.3" } },
+    { "id": "usv-2_5m", "name": "Generic 2.5 m USV", "kind": "usv", "radio": "blusdr-30", "antenna": "usv-omni",
+      "antennaHeightM": { "value": 1.5, "source": "assumed", "note": "Default agreed with Shane 15 Dec 2026; adjustable (SPEC §3 range 1.0–1.5 m)" },
+      "minAntennaHeightM": { "value": 0.3, "source": "assumed", "ref": "SPEC §4.3" },
+      "feederLossDb": { "value": 0.5, "source": "assumed" },
+      "waveBlockage": true },
+    { "id": "ship-mast", "name": "Ship (mast radio)", "kind": "ship", "radio": "blusdr-30", "antenna": "ship-omni",
+      "antennaHeightM": { "value": 25, "source": "assumed", "ref": "SPEC §7.1" },
+      "feederLossDb": { "value": 1.5, "source": "assumed" } },
+    { "id": "beecroft-gcs", "name": "Beecroft GCS", "kind": "ground", "radio": "blusdr-90", "antenna": "gcs-omni-6",
+      "antennaHeightM": { "value": 101, "source": "integrator", "ref": "UAS Range Planner fixtures (AMSL)" },
+      "feederLossDb": { "value": 1.5, "source": "integrator", "ref": "UAS Range Planner fixtures" },
+      "note": "BluSDR-90 at Beecroft per Flight Technologies, Dec 2026" },
+    { "id": "bellambi-tracker", "name": "Bellambi antenna tracker", "kind": "ground", "radio": "blusdr-30", "antenna": "bellambi-panel-16",
+      "antennaHeightM": { "value": 14, "source": "integrator", "ref": "Flight Technologies, Dec 2026 (approx., AMSL)" },
+      "feederLossDb": { "value": 0.2, "source": "assumed", "note": "≈40 cm feeder inside the tracker (Flight Technologies)" },
+      "trackPeer": true,
+      "note": "BluSDR-30 inside the tracker; a BluSDR-90 can be connected" }
+  ]
+}

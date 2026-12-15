@@ -1,0 +1,26 @@
+{
+  "$comment": "Antenna presets (SPEC §3, §4.5). Gains are peak dBi. verticalBeamwidthDeg null = no elevation pattern modelled.",
+  "antennas": [
+    { "id": "uav-omni", "name": "UAV omni (Phoenix)", "type": "omni",
+      "peakGainDbi": { "value": 2, "source": "integrator", "ref": "UAS Range Planner fixtures (NMP1983)" },
+      "verticalBeamwidthDeg": { "value": 60, "source": "assumed", "ref": "SPEC §4.5" },
+      "floorDbi": { "value": -10, "source": "assumed", "ref": "SPEC §4.5" } },
+    { "id": "gcs-omni-6", "name": "Ground omni 6 dBi (Beecroft)", "type": "omni",
+      "peakGainDbi": { "value": 6, "source": "integrator", "ref": "UAS Range Planner fixtures (NMP1983)" },
+      "verticalBeamwidthDeg": { "value": null, "source": "assumed", "note": "Pattern not known; not modelled" },
+      "floorDbi": { "value": -10, "source": "assumed" } },
+    { "id": "bellambi-panel-16", "name": "Bellambi tracker panel (bow-tie) 16 dBi", "type": "directional",
+      "peakGainDbi": { "value": 16, "source": "integrator", "ref": "Flight Technologies, Dec 2026" },
+      "horizontalBeamwidthDeg": { "value": 30, "source": "assumed", "note": "As the Range Planner; confirm" },
+      "verticalBeamwidthDeg": { "value": 30, "source": "assumed", "note": "Confirm with Flight Technologies" },
+      "floorDbi": { "value": -5, "source": "assumed", "note": "Range Planner side/back-lobe floor" } },
+    { "id": "usv-omni", "name": "USV omni", "type": "omni",
+      "peakGainDbi": { "value": 2, "source": "assumed", "note": "Antenna make and model from the USV operator (SPEC §13)" },
+      "verticalBeamwidthDeg": { "value": 60, "source": "assumed" },
+      "floorDbi": { "value": -10, "source": "assumed" } },
+    { "id": "ship-omni", "name": "Ship mast omni", "type": "omni",
+      "peakGainDbi": { "value": 6, "source": "assumed" },
+      "verticalBeamwidthDeg": { "value": null, "source": "assumed", "note": "Not modelled" },
+      "floorDbi": { "value": -10, "source": "assumed" } }
+  ]
+}

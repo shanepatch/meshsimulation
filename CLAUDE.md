@@ -48,11 +48,15 @@ Planning tool for maritime mesh networks of DTC BluSDR radios: ground stations, 
 - `src/model/checks/`: spec checks that aren't part of a module (§7.1 horizons, headless run, §11 USV cases).
 - `src/model/sea/` (M2): sea-state table → Hs, Tp, σh, heave σ, crest; wave blockage.
 - `src/model/link/` (M2): `twoRayDetailed` (H/V pol, per-ray elevation weights, direct-ray loss; equals the copied core for V/no pattern), elevation pattern, height sampling (64 equal-probability; GH-7 cross-check), `pathGain` (heave grid, blockage, MRC → distribution: mean, p5, outage), bank loss.
+- `src/model/phy/` (M3): noise floor and NF derivation, mode table + COFDM rate (assumed numerology, overhead calibrated to 87 Mbit/s), rate over motion (mean, mode shares, 95 % planning rate).
+- `src/model/links/` (M3): `MeshNode`, `LinkSettings`, `linkRecord` (both directions, §5.3; equals the copied `linkBudget` on the §9 Bellambi case), `allLinkRecords`.
+- `public/data/presets/*.json` (M3): radios, antennas, platforms, phy; every value `{value, source}` (checked by `src/model/checks/presets.test.ts`). Hardware facts from Flight Technologies (Dec 2026) are source `integrator`.
 - `scripts/reference/usv_reference.py`: independent Python reference for the §11 cases (`python3 -I`, numpy). New modules go beside `propagation/` with their own tests.
 - `npm test` = `tsc` (app) + `tsc -p tsconfig.model.json` (src/model against Node 22 globals only, no DOM) + Vitest. `types/model-node.d.ts` is a type-only shim for `BlobPart`.
 - `npm run build:public` rounds fixture positions (same plugin as uasrange) and runs `scripts/verify-public.mjs`.
 - No CI yet (local `npm test` only, Shane's choice).
 
 ## Status
-- Milestones 1–2 done (15 Dec 2026). Next: milestone 3 (SNR, PHY mode and rate; radio/antenna/platform preset JSON, USV default antenna 1.5 m).
+- Milestones 1–3 done (16 Dec 2026). Next: milestone 4 (topology, conflict graph, cliques, airtime allocation and routing, §6.8 tests with the 0.85 scheduling factor), then LP ideal and satellite links.
+- 87 Mbit/s is DTC marketing: a PHY ceiling only. Shane expects ≤ 10 Mbit/s delivered (Silvus trials ≈ 4 Mbit/s with video). Never tune toward these.
 - MIMO convention: path gain from `pathGain` is per single branch, or the MRC power sum with two heights; M3 adds `mimoGainDb` for one height and `mimoGainDb − 3` for two.

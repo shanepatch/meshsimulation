@@ -1,0 +1,21 @@
+{
+  "$comment": "COFDM PHY assumptions (SPEC §5.2). DTC numerology is not public: everything here is assumed or calibrated until DTC confirms (SPEC §13).",
+  "numerology": {
+    "dataSubcarriers": { "value": 52, "source": "assumed", "note": "802.11a/g-like; DTC numerology not public" },
+    "symbolTimeAtReferenceS": { "value": 4e-6, "source": "assumed", "note": "Including guard interval, at the reference bandwidth; scales as 1/B" },
+    "referenceBandwidthHz": { "value": 20e6, "source": "assumed" },
+    "overheadFraction": { "value": 0.16346153846153846, "source": "calibrated", "note": "1 − 87/104: makes 64QAM 2/3 with two streams give 87 Mbit/s at 20 MHz, DTC's 'mesh capacity up to 87 Mbps' (marketing peak, unverified; MeshUltra-M/-80 only, MeshUltra-X is limited to 5 MHz)" }
+  },
+  "hysteresisMarginDb": { "value": 2, "source": "assumed", "note": "Used as a margin: a mode is used only when SNR ≥ required + margin (SPEC §5.2)" },
+  "mimoCombiningGainDb": { "value": 3, "source": "assumed", "note": "Single antenna height; replaced by MRC with two heights (SPEC §4.6). Depends on DTC MIMO mode (SPEC §13)." },
+  "modes": [
+    { "id": "bpsk12", "label": "BPSK 1/2", "bitsTimesCodeRate": 0.5, "streams": 1, "requiredSnrDb": { "value": 3, "source": "assumed" } },
+    { "id": "qpsk12", "label": "QPSK 1/2", "bitsTimesCodeRate": 1, "streams": 1, "requiredSnrDb": { "value": 5, "source": "assumed" } },
+    { "id": "qpsk23", "label": "QPSK 2/3", "bitsTimesCodeRate": 1.3333333333333333, "streams": 1, "requiredSnrDb": { "value": 7, "source": "assumed" } },
+    { "id": "16qam12", "label": "16QAM 1/2", "bitsTimesCodeRate": 2, "streams": 1, "requiredSnrDb": { "value": 11, "source": "assumed" } },
+    { "id": "16qam23", "label": "16QAM 2/3", "bitsTimesCodeRate": 2.6666666666666665, "streams": 1, "requiredSnrDb": { "value": 14, "source": "assumed" } },
+    { "id": "64qam23", "label": "64QAM 2/3", "bitsTimesCodeRate": 4, "streams": 1, "requiredSnrDb": { "value": 19, "source": "assumed" } },
+    { "id": "16qam23x2", "label": "16QAM 2/3 ×2 streams", "bitsTimesCodeRate": 2.6666666666666665, "streams": 2, "requiredSnrDb": { "value": 17, "source": "assumed", "note": "Single-stream threshold + 3 dB: each stream loses the combining gain" } },
+    { "id": "64qam23x2", "label": "64QAM 2/3 ×2 streams", "bitsTimesCodeRate": 4, "streams": 2, "requiredSnrDb": { "value": 22, "source": "assumed", "note": "Single-stream threshold + 3 dB: each stream loses the combining gain" } }
+  ]
+}

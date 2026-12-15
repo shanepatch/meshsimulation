@@ -1,6 +1,6 @@
 # Maritime Mesh Planner — SPEC
 
-**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.3, 15 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
+**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.4, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
 
 This is the source of truth for the build. `CLAUDE.md` in the repo root points here. Read this file in full and use Plan Mode before writing code. Accuracy of the physics and the network model matters more than features: every number the app shows must be traceable to an equation in this spec, a cited datasheet value, or a parameter clearly labelled as assumed or calibrated.
 
@@ -118,6 +118,8 @@ Add an optional interference-and-noise rise setting per site, in dB (default 0),
 The BluSDR radios adapt modulation (BPSK, QPSK, 16QAM, 64QAM) and code rate (1/2, 2/3) to the link. Model each link's PHY rate as the highest mode whose SNR threshold is met, with a hysteresis margin (default 2 dB) to reflect how the radio steps down before errors climb.
 
 COFDM PHY rate: R = N_data × bits_per_symbol × code_rate × (1/T_symbol) × (1 − overhead). Keep N_data, the symbol time with guard interval, and the overhead factor in the radio preset file, because DTC's exact numerology is not public. Calibrate against DTC's published figure of up to 87 Mbps mesh capacity at 20 MHz. Rates must scale linearly with bandwidth.
+
+v1.4 (16 Dec 2026): 87 Mbit/s is a marketing peak ("up to", no test conditions) and is only available on MeshUltra-M/-80; the 144-node MeshUltra-X runs at 1.25–5 MHz. One stream at 4 bits/symbol cannot reach it (it would need more than one OFDM symbol per hertz), so the model adds two-stream versions of 16QAM 2/3 and 64QAM 2/3 (threshold + 3 dB, no combining gain). Numerology is assumed 802.11a-like (52 data subcarriers, 4 µs symbol at 20 MHz, scaled with bandwidth), and the overhead (16.3 %) is calibrated so 64QAM 2/3 ×2 gives 87 Mbit/s at 20 MHz. That makes 87 Mbit/s the PHY ceiling only; delivered throughput comes from SNR, the 95 % rule and §6. Do not tune toward expected throughputs: replace with DTC data or flight-test calibration (§11.1). The 2 dB hysteresis is applied as a margin (mode used when SNR ≥ required + 2 dB) in a single snapshot. Presets: `public/data/presets/*.json`.
 
 Default mode table (all values editable, flagged as assumptions until DTC confirms):
 
@@ -383,6 +385,8 @@ Out of scope for v1, but design for it now.
 - Routing metric used by the mesh, and the maximum recommended hop count.
 - Interference behaviour with many nodes in range, and any spatial reuse.
 - MIMO mode (space-time coding, MRC or spatial multiplexing) and the resulting combining gain (the model assumes 3 dB, §4.6).
+- Is "up to 87 Mbps" a two-stream figure, PHY rate or after MAC overhead? (If after MAC, §6.4 would count overhead twice.) Which MeshUltra variant (-M, -80 or -X) will NMP1983 use, and at what channel bandwidth?
+- BluSDR-90 band variant: DTC lists 1.98–2.55 GHz; Flight Technologies quote 1.98–2.70 GHz.
 
 **From the USV operator:**
 

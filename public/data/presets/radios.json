@@ -1,0 +1,32 @@
+{
+  "$comment": "Radio presets (SPEC §3, §5). Every value: {value, source, ref?, note?}. source ∈ datasheet | derived | assumed | calibrated | silvus-derived | integrator. Mode table, numerology and overhead live in phy.json.",
+  "radios": [
+    {
+      "id": "blusdr-6",
+      "name": "DTC BluSDR-6",
+      "txDbmPerChain": { "value": 23, "source": "datasheet", "ref": "DTC datasheet via UAS Range Planner spec §5.6", "note": "2 × 200 mW, frequency dependent" },
+      "chains": { "value": 2, "source": "datasheet", "ref": "DTC datasheet via UAS Range Planner spec §5.6" },
+      "sensitivityDbm": { "value": -98, "source": "assumed", "note": "BluSDR family value at 2.5 MHz QPSK 1/2; confirm with DTC" },
+      "noiseFigureDb": { "value": 7.02, "source": "derived", "note": "From −98 dBm at 2.5 MHz with QPSK 1/2 needing 5 dB SNR (assumed). Confirm with DTC (SPEC §13)." },
+      "bandsGHz": { "value": null, "source": "assumed", "note": "Per model; to confirm" }
+    },
+    {
+      "id": "blusdr-30",
+      "name": "DTC BluSDR-30",
+      "txDbmPerChain": { "value": 30, "source": "datasheet", "ref": "https://www.dtccodan.com/products/blusdr-30/", "note": "1 W per output, 2 W total" },
+      "chains": { "value": 2, "source": "datasheet", "ref": "https://www.dtccodan.com/products/blusdr-30/" },
+      "sensitivityDbm": { "value": -98, "source": "datasheet", "ref": "https://www.dtccodan.com/products/blusdr-30/", "note": "2.5 MHz, QPSK 1/2" },
+      "noiseFigureDb": { "value": 7.02, "source": "derived", "note": "From −98 dBm at 2.5 MHz with QPSK 1/2 needing 5 dB SNR (assumed). Confirm with DTC (SPEC §13)." },
+      "bandsGHz": { "value": [[1.2, 1.7], [1.78, 2.29], [1.98, 2.7], [4.4, 5.0], [5.5, 6.0]], "source": "datasheet", "ref": "https://www.dtccodan.com/products/blusdr-30/", "note": "Model dependent. NMP1983 uses the 1.98–2.70 GHz variant (Flight Technologies, Dec 2026)." }
+    },
+    {
+      "id": "blusdr-90",
+      "name": "DTC BluSDR-90",
+      "txDbmPerChain": { "value": 37, "source": "datasheet", "ref": "https://www.dtccodan.com/products/blusdr-90/", "note": "5 W per output, 10 W total" },
+      "chains": { "value": 2, "source": "datasheet", "ref": "https://www.dtccodan.com/products/blusdr-90/" },
+      "sensitivityDbm": { "value": -98, "source": "datasheet", "ref": "https://www.dtccodan.com/products/blusdr-90/", "note": "2.5 MHz, QPSK 1/2" },
+      "noiseFigureDb": { "value": 7.02, "source": "derived", "note": "From −98 dBm at 2.5 MHz with QPSK 1/2 needing 5 dB SNR (assumed). Confirm with DTC (SPEC §13)." },
+      "bandsGHz": { "value": [[1.2, 1.7], [1.65, 2.3], [1.98, 2.55], [4.4, 5.0]], "source": "datasheet", "ref": "https://www.dtccodan.com/products/blusdr-90/", "note": "DTC page lists 1.98–2.55 GHz; Flight Technologies quote 1.98–2.70 GHz. Confirm." }
+    }
+  ]
+}
