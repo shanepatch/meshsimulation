@@ -6,3 +6,5 @@
  * Later milestones add sea effects, PHY rate, mesh, satellite and optimiser modules here.
  */
 export * as propagation from './propagation';
+export * as sea from './sea';
+export * as link from './link';

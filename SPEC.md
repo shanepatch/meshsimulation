@@ -1,6 +1,6 @@
 # Maritime Mesh Planner — SPEC
 
-**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.2, 15 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
+**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.3, 15 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
 
 This is the source of truth for the build. `CLAUDE.md` in the repo root points here. Read this file in full and use Plan Mode before writing code. Accuracy of the physics and the network model matters more than features: every number the app shows must be traceable to an equation in this spec, a cited datasheet value, or a parameter clearly labelled as assumed or calibrated.
 
@@ -54,12 +54,24 @@ All calculations are in SI units internally (m, s, Hz, dBm). Every link is compu
 
 The user picks a sea state (Douglas 0–6) or enters significant wave height Hs directly. Derive the RMS surface height σh = Hs/4. σh feeds the Ament roughness term. Hs also drives USV motion (4.3) and wave blockage (4.4), so all three effects stay consistent.
 
+Sea-state table (v1.3, **assumed**, agreed 15 Dec 2026): Hs is the midpoint of the Douglas band; the default peak period is the fully developed Pierson–Moskowitz value Tp = (2π/0.877)·√(Hs/(0.21·g)) ≈ 4.99·√Hs. That is local wind sea; offshore swell is often longer (8–12 s), so Tp is editable. The heave σz and σh can also be overridden.
+
+| Douglas | Band (m) | Hs (m) | Tp (s) |
+|---|---|---|---|
+| 0 Calm (glassy) | 0 | 0 | – |
+| 1 Calm (rippled) | 0–0.1 | 0.05 | 1.1 |
+| 2 Smooth | 0.1–0.5 | 0.3 | 2.7 |
+| 3 Slight | 0.5–1.25 | 0.875 | 4.7 |
+| 4 Moderate | 1.25–2.5 | 1.875 | 6.8 |
+| 5 Rough | 2.5–4 | 3.25 | 9.0 |
+| 6 Very rough | 4–6 | 5.0 | 11.2 |
+
 ### 4.3 USV antenna motion
 
 A small USV's antenna moves vertically with the swell, by a large fraction of its height. At 1.2 m above the waterline, ±0.5 m of heave changes the interference pattern a lot.
 
 - Model the antenna height as h = h0 + z, with z normally distributed, mean 0 and standard deviation σz. Default σz = 0.25·Hs, user-adjustable, with a note that roll and pitch on a small hull add to this.
-- Compute the two-ray gain at a set of heights by Gauss–Hermite quadrature (7 points is enough) and report three things per link:
+- Compute the two-ray gain at a set of heights and report three things per link. Use 64 equal-probability heights (normal quantiles at (i + ½)/64, weight 1/64) for all three; 7-point Gauss–Hermite quadrature is kept as a cross-check of the mean only, because its weights are too coarse for a 5th percentile (v1.3, agreed with Shane 15 Dec 2026). When both ends move, their motions are independent (a 64 × 64 grid):
   - **mean received power**, the power average over the height distribution;
   - **outage probability**, the fraction of time the received power is below the threshold for the chosen data rate;
   - **5th-percentile received power**, used as the planning value for C2.
@@ -78,12 +90,12 @@ When the antenna is only a metre or two above the water, nearby wave crests can 
 ### 4.5 Air-to-air links
 
 - Use the same two-ray model. Both ends are high, so the reflection point is far from both, the grazing angle is small and the divergence factor is strong. The model already handles this.
-- Add elevation antenna patterns: for UAV omni antennas, a vertical pattern with gain falling off away from the horizontal, defined by vertical beamwidth (default 60°) with a −10 dBi floor. This matters for steep geometry, for example a relay UAV almost directly above a USV.
+- Add elevation antenna patterns: for UAV omni antennas, a vertical pattern with gain falling off away from the horizontal, defined by vertical beamwidth (default 60°) with a −10 dBi floor. Shape (assumed): loss = 12·(θ/θ3dB)², as the Range Planner's horizontal pattern. Apply the pattern to the direct and the sea-reflected ray separately, each at its own departure angle (v1.3). This matters for steep geometry, for example a relay UAV almost directly above a USV.
 - Optional bank-angle loss: a constant penalty in dB applied while a UAV is turning (default 0 dB; typical 5–10 dB), so the user can test sensitivity.
 
 ### 4.6 Height diversity and MIMO
 
-If a node has two antennas at different heights, compute the two-ray gain for each and combine the branches with maximal-ratio combining: the SNRs add in linear terms. The single-antenna case uses one branch plus the fixed MIMO combining gain setting (default 3 dB), matching the Range Planner.
+If a node has two antennas at different heights, compute the two-ray gain for each and combine the branches with maximal-ratio combining: the SNRs add in linear terms. The single-antenna case uses one branch plus the fixed MIMO combining gain setting (default 3 dB), matching the Range Planner. With two heights, MRC of the two branches replaces the 3 dB rather than adding to it, because the two antennas are the two chains (as the Range Planner's budget does; agreed 15 Dec 2026). Height diversity is modelled at one end of a link only. The 3 dB itself is assumed: a 2×2 link with space-time coding could gain about 6 dB, depending on DTC's MIMO mode (§13).
 
 ### 4.7 Ducting (optional, off by default)
 
@@ -314,7 +326,7 @@ Use Plan Mode and confirm the plan with Shane at the start of each milestone.
 
 ## 11. Validation and calibration
 
-- **Propagation:** the Range Planner's validation cases must still pass. Add cases for a USV at 1.2 m antenna height in sea states 2 and 4, with values generated from the Python reference implementation and checked by hand.
+- **Propagation:** the Range Planner's validation cases must still pass. Add cases for a USV at 1.2 m antenna height in sea states 2 and 4, with values generated from the Python reference implementation and checked by hand. Cases (v1.3, proposed): far end a 25 m ship mast or the logistics UAV at 400 ft (σ = 5 m), at 2, 5, 10 and 20 km, 2.4 GHz; reference script `scripts/reference/usv_reference.py`.
 - **Mesh:** the analytical cases in 6.8.
 - **Calibration hooks:** import a flight-test log (CSV of time, node positions, RSSI or SNR per link, throughput per flow) and plot it against the prediction, with a fitted offset per link class (ground to air, sea to air, air to air). This is how the assumed MAC and radio parameters get replaced by measured ones.
 
@@ -370,6 +382,7 @@ Out of scope for v1, but design for it now.
 - SNR thresholds per mode, receiver noise figure, and Tx power per band for BluSDR-6, 30 and 90.
 - Routing metric used by the mesh, and the maximum recommended hop count.
 - Interference behaviour with many nodes in range, and any spatial reuse.
+- MIMO mode (space-time coding, MRC or spatial multiplexing) and the resulting combining gain (the model assumes 3 dB, §4.6).
 
 **From the USV operator:**
 

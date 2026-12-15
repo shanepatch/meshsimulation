@@ -45,10 +45,14 @@ Planning tool for maritime mesh networks of DTC BluSDR radios: ground stations, 
 
 ## Layout (milestone 1)
 - `src/model/propagation/`: verbatim copy of uasrange `src/model` at `d032cf3`. Don't edit; if you must, log it in its `SOURCE.md` and update the hash (`scripts/source-manifest.test.ts` enforces this).
-- `src/model/checks/`: spec checks that aren't part of a module (§7.1 horizons, headless run). New modules go beside `propagation/` with their own tests.
+- `src/model/checks/`: spec checks that aren't part of a module (§7.1 horizons, headless run, §11 USV cases).
+- `src/model/sea/` (M2): sea-state table → Hs, Tp, σh, heave σ, crest; wave blockage.
+- `src/model/link/` (M2): `twoRayDetailed` (H/V pol, per-ray elevation weights, direct-ray loss; equals the copied core for V/no pattern), elevation pattern, height sampling (64 equal-probability; GH-7 cross-check), `pathGain` (heave grid, blockage, MRC → distribution: mean, p5, outage), bank loss.
+- `scripts/reference/usv_reference.py`: independent Python reference for the §11 cases (`python3 -I`, numpy). New modules go beside `propagation/` with their own tests.
 - `npm test` = `tsc` (app) + `tsc -p tsconfig.model.json` (src/model against Node 22 globals only, no DOM) + Vitest. `types/model-node.d.ts` is a type-only shim for `BlobPart`.
 - `npm run build:public` rounds fixture positions (same plugin as uasrange) and runs `scripts/verify-public.mjs`.
 - No CI yet (local `npm test` only, Shane's choice).
 
 ## Status
-- Milestone 1 done (15 Dec 2026). Next: milestone 2 in SPEC §10 (sea state, USV heave, wave blockage, elevation patterns, diversity combining).
+- Milestones 1–2 done (15 Dec 2026). Next: milestone 3 (SNR, PHY mode and rate; radio/antenna/platform preset JSON, USV default antenna 1.5 m).
+- MIMO convention: path gain from `pathGain` is per single branch, or the MRC power sum with two heights; M3 adds `mimoGainDb` for one height and `mimoGainDb − 3` for two.
