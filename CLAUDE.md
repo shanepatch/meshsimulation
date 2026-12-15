@@ -1,0 +1,47 @@
+# Maritime Mesh Planner
+
+Planning tool for maritime mesh networks of DTC BluSDR radios: ground stations, ships, USVs, relay UAVs and logistics UAVs, plus satellite C2 links. Part of NMP1983 (Aeron Solutions / AeroPM). Owner: Shane.
+
+**Read `SPEC.md` in full before planning or changing behaviour.** It is the source of truth:
+- link physics: §4–5;
+- mesh airtime model: §6;
+- satellite links: §6.9;
+- reference mission: §7.1;
+- optimiser: §8;
+- calibration: §11.1;
+- information still needed: §13.
+
+## How to work
+- Use Plan Mode at the start of each milestone in SPEC §10, and confirm the plan with Shane before writing code. Do one milestone at a time.
+- Accuracy over features. Every displayed number must trace to an equation in SPEC.md, a cited datasheet value, or a parameter labelled **assumed** or **calibrated** in the UI. Never silently invent a radio or MAC parameter: add it to the preset file, mark it assumed, and add it to SPEC §13 if it needs confirming.
+- Run `npm test` before finishing any change. Every analytical check in the spec must stay green: the horizon table in §7.1, the mesh cases in §6.8, and the copied Range Planner validation cases.
+- When the spec is ambiguous or a result looks physically wrong, stop and ask. Don't tune numbers to look plausible.
+
+## Relationship to the UAS Range Planner
+- Sibling project: `../uasrange` (Vite + TypeScript + Leaflet + uPlot, static site). Its `src/model/` holds the proven propagation core and `validation.test.ts`.
+- Copy that core into `src/model/propagation/` along with its tests, and record the source commit in `SOURCE.md` there. **Never modify files in `../uasrange` from this project.**
+- The airspace data (`../uasrange/public/data/airspace.geojson`, from the DAH effective 26 Nov 2026) and the DAH parser can be reused for permitted-area constraints.
+
+## Architecture rules
+- Same stack and deployment as the Range Planner:
+  - static site with relative paths (`base: './'`);
+  - libraries bundled locally, no runtime CDNs;
+  - map tiles are the only external requests.
+- `src/model/` is pure TypeScript in SI units with no DOM. It covers propagation, USV effects, SNR to PHY rate, topology, conflict graph, airtime allocation, routing, satellite links and the optimiser. It must run headless under Node, because the future ground control station add-on (SPEC §12) will call it.
+- UI code never does maths. Units are converted only at the UI boundary (km/NM, m/s/kt/km/h, m/ft, kbit/s/Mbit/s).
+- The optimiser and parameter sweeps run in a Web Worker, with progress reporting and a stop button. Seed all randomness and store the seed in the scenario.
+- Radio, antenna, platform and satellite presets live in JSON data files, with each value's source (datasheet, assumed, Silvus-derived or calibrated).
+- Scenarios save and load as JSON, and share via the URL hash.
+
+## Key domain facts (don't re-derive or contradict)
+- **Radios:** BluSDR-30 is 1 W per chain, 2 chains, −98 dBm at 2.5 MHz QPSK½. BluSDR-90 is 5 W per chain. BluSDR-6 is 200 mW per chain. Noise figure is derived (≈7 dB) and still to be confirmed with DTC.
+- **MeshUltra MAC is not public.** The η₀ and δ overhead model in SPEC §6.4 is a stand-in until DTC data or flight-test calibration replaces it.
+- **Satellite options:**
+  - Starlink is excluded for UAS C2 because its terms prohibit drone control.
+  - Iridium Certus showed poor availability in Shane's trials.
+  - Viasat Velaris (GEO, L-band) is the primary satellite C2 candidate.
+  - Amazon Leo for Government is a candidate for higher-rate links, pending its usage terms and coverage.
+- **Dynamic control (SPEC §12)** is advisory only: an operator approves every move, the planner fails safe, and every recommendation and decision is logged.
+
+## Status
+- Not started. Next: milestone 1 in SPEC §10 (copy the propagation core and get its tests passing).
