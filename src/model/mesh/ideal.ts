@@ -43,7 +43,7 @@ export interface IdealFlowResult {
 
 export interface IdealResult {
   flows: IdealFlowResult[];
-  /** Ideal C2 margin: min t* over classes containing C2 flows (∞ if none). */
+  /** Ideal C2 margin: min t* over classes containing C2 flows (0 if a C2 flow has no route, ∞ if none). */
   c2Margin: number;
   /** Total load per directed link (bit/s), all classes at their served rates. */
   linkLoadBps: Map<string, number>;
@@ -89,6 +89,8 @@ export function idealAllocate(net: MeshNetwork, flowsIn: readonly Flow[], p: Mac
   const priorities = [...new Set(flows.map((x) => x.f.priority))].sort((a, b) => a - b);
   for (const pr of priorities) {
     const cls = flows.filter((x) => x.f.priority === pr && x.routable && x.f.demandBps > 0);
+    // A C2 flow with no route at all gives an ideal margin of 0.
+    if (flows.some((x) => x.f.priority === pr && x.f.isC2 && !x.routable && x.f.src !== x.f.dst)) c2Margin = 0;
     if (cls.length === 0) {
       for (const x of flows) if (x.f.priority === pr) served.set(x.f.id, 0), achievable.set(x.f.id, 0);
       continue;

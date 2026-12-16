@@ -83,4 +83,10 @@ describe('ideal LP beats single-path routing when paths can share the load', () 
     expect(r.flows[1]!.routable).toBe(false);
     expect(r.flows[1]!.servedBps).toBe(0);
   });
+
+  it('a C2 flow with no route gives an ideal C2 margin of 0 (v1.8)', () => {
+    const g: MeshNetwork = { nodes: ['s', 't'], links: new Map(), hears: () => true };
+    const c2: Flow = { id: 'c2', src: 's', dst: 't', demandBps: 50_000, priority: 1, isC2: true, packetBytes: 128 };
+    expect(idealAllocate(g, [c2], P, solver).c2Margin).toBe(0);
+  });
 });

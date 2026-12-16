@@ -80,8 +80,8 @@ export interface Allocation {
   nodes: NodeResult[];
   cliques: Clique[];
   backhaulResources: BackhaulResourceResult[];
-  /** Largest common scale the C2 flows could reach (∞ with no routed C2 flows). With redundant copies, a
-   * flow counts its better copy. */
+  /** Largest common scale the C2 flows could reach: 0 if any C2 flow has no route, ∞ with no C2 flows.
+   * With redundant copies, a flow counts its better copy. */
   c2Margin: number;
   /** Load per directed link (bit/s), mesh links and backhaul edges. */
   linkLoadBps: Map<string, number>;
@@ -179,7 +179,7 @@ function run(net: MeshNetwork, plans: Plan[], p: MacParams): Allocation {
   const activeBackhaul = new Map<string, BackhaulEdge>();
   for (const { r } of plans) for (const l of r?.links ?? []) (isBackhaul(l) ? activeBackhaul : activeLinks).set(l.id, l as BackhaulEdge);
 
-  const cliques: Clique[] = maximalCliques(net, [...activeLinks.values()]).map((links) => {
+  const cliques: Clique[] = maximalCliques(net, [...activeLinks.values()]).filter((links) => links.length > 0).map((links) => {
     const dom = collisionDomain(net, links.flatMap((l) => [l.tx, l.rx]));
     return { links, domainSize: dom.size, eta: eta(dom.size, p), capacity: usableAirtime(dom.size, p), used: 0 };
   });
@@ -216,7 +216,8 @@ function run(net: MeshNetwork, plans: Plan[], p: MacParams): Allocation {
   // C2 margin: per original flow, the better of its copies; then the minimum over flows.
   const perFlow = new Map<string, number>();
   for (const x of plans) {
-    const al = c2Alpha.get(x.f.id);
+    // A C2 flow with no route can reach nothing: the margin is 0, not ignored.
+    const al = x.f.isC2 && x.f.src !== x.f.dst && !x.r ? 0 : c2Alpha.get(x.f.id);
     if (al === undefined) continue;
     const k = x.redundantOf ?? x.f.id;
     perFlow.set(k, Math.max(perFlow.get(k) ?? 0, al));

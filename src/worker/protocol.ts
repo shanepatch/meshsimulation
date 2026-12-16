@@ -14,6 +14,15 @@ export interface SelfTestResult {
 
 export type Request =
   | { id: number; kind: 'selfTest' }
-  | { id: number; kind: 'analyse'; scenario: scenario.Scenario; lib: Pick<scenario.Library, 'modes' | 'numerology'> };
-export type Results = { selfTest: SelfTestResult; analyse: scenario.ScenarioAnalysis };
+  | { id: number; kind: 'analyse'; scenario: scenario.Scenario; lib: Pick<scenario.Library, 'modes' | 'numerology'> }
+  | {
+      id: number;
+      kind: 'profile';
+      scenario: scenario.Scenario;
+      lib: Pick<scenario.Library, 'modes' | 'numerology'>;
+      movingId: string;
+      start: { lat: number; lon: number };
+      end: { lat: number; lon: number };
+    };
+export type Results = { selfTest: SelfTestResult; analyse: scenario.ScenarioAnalysis; profile: scenario.RouteProfile };
 export type Response = { id: number; ok: true; result: Results[keyof Results] } | { id: number; ok: false; error: string };

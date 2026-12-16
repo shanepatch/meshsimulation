@@ -9,7 +9,7 @@ export function colourFor(n: Pick<scenario.ScenarioNode, 'role'>, index: number)
   return OTHERS[index % OTHERS.length]!;
 }
 
-/** PHY mode colours for links (lowest to highest rate), sequential. */
-export const MODE_COLOURS = ['#9e0142', '#d53e4f', '#f46d43', '#fdae61', '#abdda4', '#66c2a5', '#3288bd', '#5e4fa2'];
+/** PHY mode colours for links, lowest to highest rate (red = slow, dark blue = fast; ColorBrewer RdBu). */
+export const MODE_COLOURS = ['#b2182b', '#d6604d', '#f4a582', '#d8b365', '#92c5de', '#4393c3', '#2166ac', '#053061'];
 export const FAIL_COLOUR = '#888888';
 export const SAT_COLOUR = '#7B3FA0';

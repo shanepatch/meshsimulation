@@ -35,6 +35,9 @@ self.onmessage = async (e: MessageEvent<Request>) => {
       case 'analyse':
         res = { id: req.id, ok: true, result: scenario.analyseScenario(req.scenario, req.lib, req.scenario.ideal ? await getSolver() : undefined) };
         break;
+      case 'profile':
+        res = { id: req.id, ok: true, result: scenario.routeProfile(req.scenario, req.lib, req.movingId, req.start, req.end) };
+        break;
     }
   } catch (err) {
     res = { id: req.id, ok: false, error: err instanceof Error ? err.message : String(err) };

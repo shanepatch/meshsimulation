@@ -30,6 +30,17 @@ try {
   if (!/C2 margin2\.56×ideal 2\.56×/.test(summary ?? '')) throw new Error(`unexpected analysis: ${summary}`);
   const shot = process.argv[2];
   if (shot) await page.screenshot({ path: shot });
+  // Every results tab renders; the charts tab fetches a leg profile from the worker.
+  for (const t of ['network', 'link', 'charts', 'flows']) {
+    await page.locator(`#tab-${t}`).click();
+    if (t === 'charts') await page.waitForSelector('#pane-charts .uplot >> nth=2', { timeout: 30000 });
+    if (shot) await page.screenshot({ path: shot.replace(/\.png$/, `-${t}.png`) });
+  }
+  // An edit recomputes: take Velaris off the UAV, and C2 has no route (ships-only network at the midpoint).
+  await page.locator('details[data-node="uav"] > summary').click();
+  await page.locator('details[data-node="uav"] select').filter({ hasText: 'Viasat Velaris' }).selectOption('');
+  await page.waitForFunction(() => /no route/.test(document.getElementById('pane-flows')?.textContent ?? ''), null, { timeout: 30000 });
+  if (shot) await page.screenshot({ path: shot.replace(/\.png$/, '-edited.png') });
   const real = errors.filter((e) => !/Failed to load resource/.test(e) || /localhost/.test(e));
   if (real.length) throw new Error(`console errors:\n${real.join('\n')}`);
   await browser.close();

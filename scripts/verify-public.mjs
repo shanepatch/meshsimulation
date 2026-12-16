@@ -17,8 +17,11 @@ for (const line of fixture.split('\n')) {
     if (lit) forbidden.add(lit), forbidden.add(lit.split(' ')[0]);
   }
 }
-// Airspace data is published AIP information and may legitimately name the range; positions still checked there.
+// Airspace data is published AIP information and may legitimately name the range, and the equipment presets name
+// the stations they describe (Shane: names and positions are not sensitive; the live site uses the normal build).
+// Positions are still checked in every file.
 const nameOnly = (f) => !/\d/.test(f);
+const namesAllowed = (f) => /airspace\.geojson$/.test(f) || /[\\/]data[\\/]presets[\\/]/.test(f);
 const files = [];
 const walk = (d) => readdirSync(d).forEach((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : files.push(join(d, f))));
 walk(dist);
@@ -26,7 +29,7 @@ let leaks = 0;
 for (const f of files.filter((x) => /\.(js|html|css|json|geojson|txt|map)$/.test(x))) {
   const text = readFileSync(f, 'utf8');
   for (const tok of forbidden) {
-    if (nameOnly(tok) && /airspace\.geojson$/.test(f)) continue;
+    if (nameOnly(tok) && namesAllowed(f)) continue;
     const re = nameOnly(tok) ? new RegExp(`\\b${tok}\\b`, 'i') : new RegExp(`(?<![0-9])${tok.replace('.', '\\.')}(?![0-9])`);
     if (re.test(text)) {
       console.error(`LEAK: "${tok}" found in ${f}`);

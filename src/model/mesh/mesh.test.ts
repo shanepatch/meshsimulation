@@ -167,6 +167,13 @@ describe('priority, margins and routing', () => {
     expect(a.flows[1]!.latencyS).toBe(Infinity);
   });
 
+  it('a C2 flow with no route gives a C2 margin of 0, not ∞ (v1.8), and no empty clique is reported', () => {
+    const a = allocate(net(['a', 'b'], [], allHear), [c2up], P);
+    expect(a.flows[0]!.route).toBeNull();
+    expect(a.c2Margin).toBe(0);
+    expect(a.cliques).toHaveLength(0);
+  });
+
   it('two-sided conflict rule', () => {
     const g = net(['a', 'b', 'c', 'd'], [['a', 'b', MB], ['c', 'd', MB]], (t, r) => t === 'c' && r === 'b');
     const ab = g.links.get('a>b')!;

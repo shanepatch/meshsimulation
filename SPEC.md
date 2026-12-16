@@ -1,6 +1,6 @@
 # Maritime Mesh Planner — SPEC
 
-**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.7, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
+**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.8, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
 
 This is the source of truth for the build. `CLAUDE.md` in the repo root points here. Read this file in full and use Plan Mode before writing code. Accuracy of the physics and the network model matters more than features: every number the app shows must be traceable to an equation in this spec, a cited datasheet value, or a parameter clearly labelled as assumed or calibrated.
 
@@ -211,6 +211,7 @@ v1.6: implemented with HiGHS (npm `highs` 1.16.0, WebAssembly, bundled). One LP 
 - N in η(N) for a clique counts every node within hearing range (either direction) of the clique's nodes, including idle nodes.
 - Strict priority by each class's priority number (default C2 1, relay status 2, video 3; **assumed**, editable in `public/data/presets/mesh.json`). Within a class, flows share a common scale α of their demand, max-min fair by progressive filling, served at most up to demand. Reported separately: the C2 margin (the largest common α the C2 flows could reach; requirement ≥ 2×) and each flow's achievable rate in the airtime left by higher classes. Video rate is per flow; camera/codec presets come with the UI.
 - Relay status flows run from each relay to the controlling station.
+- v1.8: a C2 flow with no route makes the C2 margin 0 (single-path and ideal); before, unrouted C2 flows were left out of the minimum, which could show ∞.
 - Latency per hop: slot delay + serialisation (packet/c) + queueing wait. v1.7: the wait is the non-preemptive priority M/G/1 (Cobham) formula with deterministic service, W_k = W0 / ((1 − σ_<k)(1 − σ_≤k)), W0 = Σ u_i·S_i/2, where u_i is each flow's share of the constraint's capacity and σ sums the shares of the classes served before (or with) class k; the worst containing constraint (clique or satellite resource) counts. With one class it equals the v1.5 M/D/1 wait ρ·S/(2(1−ρ)). This keeps C2 latency finite when video saturates a clique, as strict priority implies. Packet sizes (**assumed**): C2 64 B, telemetry 128 B, video 1,316 B.
 
 ### 6.8 Validation of the mesh model
@@ -270,6 +271,8 @@ Satellite links are a second kind of link alongside the mesh. They do not share 
 - Keep link computation fast: precompute two-ray gain against range on a grid per antenna-height pair and interpolate, and cache links whose end positions have not changed.
 
 ### 7.1 Reference mission: ship-to-ship parts delivery
+
+v1.8 (Shane, 16 Dec 2026): the built-in scenario places ship A 20 km east of Beecroft and ship B 100 km further east (100 km apart) as a placeholder until Aeron Solutions supplies the mission geometry; the 150 km below remains the original example. The M5 snapshot puts the logistics UAV at 400 ft midway; both ships use Starlink welfare internet and the UAV carries Velaris. Default video: H.265 at 1 Mbit/s (Shane; replaces 2 Mbit/s in §6.5), with camera/codec presets in `mesh.json`.
 
 This is the scenario that motivated the tool. Ship it as a built-in example scenario, and use it for end-to-end tests.
 
