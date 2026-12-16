@@ -52,6 +52,7 @@ Planning tool for maritime mesh networks of DTC BluSDR radios: ground stations, 
 - `src/model/links/` (M3): `MeshNode`, `LinkSettings`, `linkRecord` (both directions, §5.3; equals the copied `linkBudget` on the §9 Bellambi case), `allLinkRecords`.
 - `src/model/mesh/` (M4a–b): abstract `MeshNetwork` (directed links + `hears`), `meshFromLinks`, conflict graph + Bron–Kerbosch cliques, η(N) with collision domain incl. idle nodes, airtime/min-hop routing, `allocate` (strict priority by number, α-fair progressive filling, C2 margin, achievable rates, latency, per-node airtime). §6.8 cases in `mesh.test.ts`.
 - `src/model/mesh/ideal.ts` (M4c): ideal multi-commodity LP per priority class; the solver is injected (`LpSolver`), HiGHS wasm (`highs` 1.16.0) in tests and app. In the browser build (M5+) the wasm file needs `locateFile` to a bundled asset (no CDN).
+- `src/model/sat/` (M4d): GEO geometry and masking, `backhaulNetwork` (satellite/internet edges + shared up/down resources), preset conversion. Mesh routing (`use`: mesh/any/requireBackhaul), `allocate` (satPolicy meshPreferred/satPreferred/both; priority M/G/1 latency) and `idealAllocate` take backhaul; `mesh/requirements.ts` flags C2 margin, round trip (2.0 s), failsafe (20 s), video minimum.
 - `public/data/presets/*.json` (M3): radios, antennas, platforms, phy; every value `{value, source}` (checked by `src/model/checks/presets.test.ts`). Hardware facts from Flight Technologies (Dec 2026) are source `integrator`.
 - `scripts/reference/usv_reference.py`: independent Python reference for the §11 cases (`python3 -I`, numpy). New modules go beside `propagation/` with their own tests.
 - `npm test` = `tsc` (app) + `tsc -p tsconfig.model.json` (src/model against Node 22 globals only, no DOM) + Vitest. `types/model-node.d.ts` is a type-only shim for `BlobPart`.
@@ -59,7 +60,7 @@ Planning tool for maritime mesh networks of DTC BluSDR radios: ground stations, 
 - No CI yet (local `npm test` only, Shane's choice).
 
 ## Status
-- Milestones 1–3 and 4a–c done (16 Dec 2026). Next: M4d (satellite links, §6.9), planned with Shane first.
+- Phase 1 (M1–M4d) done (16 Dec 2026). Next: Phase 2, M5 static UI (plan with Shane first; bundle the HiGHS wasm with `locateFile`; camera/codec video presets).
 - Shane may change traffic prioritisation later and choose video rates by camera/codec: keep both as data.
 - 87 Mbit/s is DTC marketing: a PHY ceiling only. Shane expects ≤ 10 Mbit/s delivered (Silvus trials ≈ 4 Mbit/s with video). Never tune toward these.
 - MIMO convention: path gain from `pathGain` is per single branch, or the MRC power sum with two heights; M3 adds `mimoGainDb` for one height and `mimoGainDb − 3` for two.

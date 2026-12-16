@@ -146,11 +146,25 @@ describe('priority, margins and routing', () => {
     expect(route({ nodes: ['a', 'b'], links, hears: allHear }, 'a', 'b')).toBeNull();
   });
 
-  it('latency: slot + serialisation + M/D/1 wait (single hop, C2 only)', () => {
+  it('latency: slot + serialisation + M/D/1 wait (single hop, one class)', () => {
     const a = allocate(net(['a', 'b'], [['a', 'b', MB]], allHear), [c2up], P);
     const s = (64 * 8) / MB; // 512 µs
     const rho = 0.02 / 0.663; // clique airtime used / usable
     expect(a.flows[0]!.latencyS).toBeCloseTo(0.01 + s + (rho * s) / (2 * (1 - rho)), 12);
+  });
+
+  it('latency with strict priority: C2 does not queue behind saturating video (non-preemptive M/G/1, Cobham)', () => {
+    // 1 Mbit/s hop, usable airtime 0.663. C2 50k delivered; video fills the rest: 663k − 50k = 613k.
+    const c2: Flow = { id: 'c2', src: 'a', dst: 'b', demandBps: 50_000, priority: 1, isC2: true, packetBytes: 128 };
+    const a = allocate(net(['a', 'b'], [['a', 'b', MB]], allHear), [c2, video('v', 'a', 'b')], P);
+    expect(a.flows[1]!.deliveredBps).toBeCloseTo(613_000, 6);
+    const uC2 = 0.05 / 0.663;
+    const uV = 0.613 / 0.663; // σ ≤ video = 1: video waits without bound
+    const sC2 = (128 * 8) / MB;
+    const sV = (1316 * 8) / MB;
+    const w0 = (uC2 * sC2 + uV * sV) / 2; // residual service of the packet in progress
+    expect(a.flows[0]!.latencyS).toBeCloseTo(0.01 + sC2 + w0 / (1 * (1 - uC2)), 12);
+    expect(a.flows[1]!.latencyS).toBe(Infinity);
   });
 
   it('two-sided conflict rule', () => {

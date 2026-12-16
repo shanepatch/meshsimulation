@@ -1,0 +1,163 @@
+{
+  "$comment": "Satellite and internet services (SPEC §6.9). Every value is editable in the app. Costs are null where unknown. Rates are what the UAS operation can use, per direction.",
+  "network": {
+    "internetDelayS": { "value": 0.01, "source": "assumed", "note": "Gateway → internet → the other end's network point of presence" },
+    "defaultPolicy": { "value": "meshPreferred", "source": "assumed", "ref": "SPEC §6.9", "note": "C2 over the mesh when it meets the requirement, else satellite" }
+  },
+  "services": [
+    {
+      "id": "velaris",
+      "label": "Viasat Velaris (L-band GEO)",
+      "orbit": "GEO",
+      "use": "UAV / USV terminal for C2 and telemetry",
+      "satLonDeg": { "value": 143.5, "source": "assumed", "note": "Inmarsat-4 F1 Asia-Pacific L-band slot (groundcontrol.com coverage map). Which satellite serves Velaris off NSW to confirm with Viasat." },
+      "gateway": {
+        "label": "Canberra",
+        "latDeg": { "value": -35.28, "source": "assumed", "note": "Shane 16 Dec 2026: believes there is a Canberra gateway. Published Inmarsat station lists show Perth and Merredin; changes one pass by ≤ 1.5 ms." },
+        "lonDeg": { "value": 149.13, "source": "assumed" },
+        "altM": { "value": 600, "source": "assumed" }
+      },
+      "processingS": { "value": 0.15, "source": "assumed", "ref": "SPEC §6.9", "note": "Terminal and network processing per pass" },
+      "upBps": { "value": 128000, "source": "assumed", "note": "Shane 16 Dec 2026: 128 kbit/s; applied to each direction. Gotonomi module (Class 4): 'up to 200 kbps'." },
+      "downBps": { "value": 128000, "source": "assumed", "note": "As upBps" },
+      "availability": { "value": 0.9975, "source": "datasheet", "note": "Gotonomi Velaris module: 'Specified 99.75% availability'" },
+      "minElevationDeg": { "value": 5, "source": "assumed" },
+      "terminalMassKg": { "value": 0.195, "source": "datasheet", "note": "Gotonomi Velaris module, excluding antenna" },
+      "terminalPowerW": { "value": 15, "source": "datasheet", "note": "Gotonomi: 15 W at 70 kbit/s bidirectional" },
+      "terminalCost": { "value": null, "source": "assumed", "note": "Unknown: to confirm with Viasat" },
+      "costPerMB": { "value": null, "source": "assumed", "note": "Unknown: to confirm with Viasat" },
+      "costPerMonth": { "value": null, "source": "assumed", "note": "Unknown: to confirm with Viasat" }
+    },
+    {
+      "id": "starlink-welfare",
+      "label": "Ship welfare (Starlink LEO)",
+      "orbit": "LEO",
+      "use": "Ship ground control station internet access (default)",
+      "passDelayS": { "value": 0.04, "source": "assumed", "ref": "SPEC §6.9", "note": "LEO one pass incl. processing, 30–50 ms. Shane 16 Dec 2026: default ship internet. Check whether Starlink terms allow C2 traffic over a welfare link (SPEC §13)." },
+      "processingS": { "value": 0, "source": "assumed", "note": "Included in passDelayS" },
+      "upBps": { "value": 2000000, "source": "assumed", "note": "Share of the welfare link available to the UAS operation" },
+      "downBps": { "value": 10000000, "source": "assumed", "note": "Share of the welfare link available to the UAS operation" },
+      "availability": { "value": 0.99, "source": "assumed" },
+      "minElevationDeg": { "value": 0, "source": "assumed", "note": "Not used for LEO" },
+      "outageMeanS": { "value": 2, "source": "assumed", "note": "Handover outage, used by time stepping (M6)" },
+      "outagesPerHour": { "value": 4, "source": "assumed" },
+      "terminalCost": { "value": null, "source": "assumed", "note": "Existing ship system" },
+      "costPerMB": { "value": null, "source": "assumed" },
+      "costPerMonth": { "value": null, "source": "assumed" }
+    },
+    {
+      "id": "ka-geo-welfare",
+      "label": "Ship welfare (Ka-band GEO, non-classified)",
+      "orbit": "GEO",
+      "use": "Ship ground control station internet access (option)",
+      "satLonDeg": { "value": 156, "source": "assumed", "note": "Generic Ka-band GEO serving the east coast; the longitude changes one pass by only a few ms" },
+      "gateway": {
+        "label": "Canberra",
+        "latDeg": { "value": -35.28, "source": "assumed" },
+        "lonDeg": { "value": 149.13, "source": "assumed" },
+        "altM": { "value": 600, "source": "assumed" }
+      },
+      "processingS": { "value": 0.15, "source": "assumed", "ref": "SPEC §6.9" },
+      "upBps": { "value": 1000000, "source": "assumed", "note": "Share of the welfare link available to the UAS operation" },
+      "downBps": { "value": 4000000, "source": "assumed" },
+      "availability": { "value": 0.995, "source": "assumed" },
+      "minElevationDeg": { "value": 5, "source": "assumed" },
+      "terminalCost": { "value": null, "source": "assumed", "note": "Existing ship system" },
+      "costPerMB": { "value": null, "source": "assumed" },
+      "costPerMonth": { "value": null, "source": "assumed" }
+    },
+    {
+      "id": "maritime-geo",
+      "label": "Viasat / Inmarsat maritime (dedicated ship terminal)",
+      "orbit": "GEO",
+      "use": "Dedicated ship terminal for the UAS operation",
+      "satLonDeg": { "value": 143.5, "source": "assumed", "note": "Inmarsat-4 F1 Asia-Pacific (L-band)" },
+      "gateway": {
+        "label": "Canberra",
+        "latDeg": { "value": -35.28, "source": "assumed" },
+        "lonDeg": { "value": 149.13, "source": "assumed" },
+        "altM": { "value": 600, "source": "assumed" }
+      },
+      "processingS": { "value": 0.15, "source": "assumed", "ref": "SPEC §6.9" },
+      "upBps": { "value": 432000, "source": "assumed", "note": "Placeholder: to confirm with Viasat for the chosen terminal" },
+      "downBps": { "value": 432000, "source": "assumed" },
+      "availability": { "value": 0.995, "source": "assumed" },
+      "minElevationDeg": { "value": 5, "source": "assumed" },
+      "terminalCost": { "value": null, "source": "assumed" },
+      "costPerMB": { "value": null, "source": "assumed" },
+      "costPerMonth": { "value": null, "source": "assumed" }
+    },
+    {
+      "id": "amazon-leo-gov",
+      "label": "Amazon Leo for Government (Ka-band LEO)",
+      "orbit": "LEO",
+      "use": "Candidate high-rate path (video, possibly C2), pending terms and coverage",
+      "passDelayS": { "value": 0.04, "source": "assumed", "ref": "SPEC §6.9", "note": "30–50 ms per pass" },
+      "processingS": { "value": 0, "source": "assumed", "note": "Included in passDelayS" },
+      "upBps": { "value": 2000000, "source": "assumed", "note": "Placeholder until Amazon Leo publishes terminal rates" },
+      "downBps": { "value": 10000000, "source": "assumed", "note": "Placeholder" },
+      "availability": { "value": 0.99, "source": "assumed" },
+      "minElevationDeg": { "value": 0, "source": "assumed", "note": "Not used for LEO" },
+      "outageMeanS": { "value": 2, "source": "assumed", "note": "Handover outage (M6)" },
+      "outagesPerHour": { "value": 4, "source": "assumed" },
+      "terminalMassKg": { "value": null, "source": "assumed", "note": "Unknown: needed for a VTOL" },
+      "terminalPowerW": { "value": null, "source": "assumed" },
+      "terminalCost": { "value": null, "source": "assumed" },
+      "costPerMB": { "value": null, "source": "assumed" },
+      "costPerMonth": { "value": null, "source": "assumed" }
+    },
+    {
+      "id": "generic-leo",
+      "label": "Generic LEO (comparison only)",
+      "orbit": "LEO",
+      "use": "Comparison. Starlink is excluded as a UAS link (its terms prohibit drone control); Iridium Certus showed poor availability in Shane's trials.",
+      "passDelayS": { "value": 0.04, "source": "assumed" },
+      "processingS": { "value": 0, "source": "assumed" },
+      "upBps": { "value": 352000, "source": "assumed" },
+      "downBps": { "value": 704000, "source": "assumed" },
+      "availability": { "value": 0.95, "source": "assumed" },
+      "minElevationDeg": { "value": 0, "source": "assumed" },
+      "outageMeanS": { "value": 10, "source": "assumed" },
+      "outagesPerHour": { "value": 6, "source": "assumed" },
+      "terminalCost": { "value": null, "source": "assumed" },
+      "costPerMB": { "value": null, "source": "assumed" },
+      "costPerMonth": { "value": null, "source": "assumed" }
+    },
+    {
+      "id": "terrestrial",
+      "label": "Terrestrial internet (land ground station)",
+      "orbit": "terrestrial",
+      "use": "Land GCS (e.g. Beecroft) on fibre or 4G",
+      "passDelayS": { "value": 0.005, "source": "assumed" },
+      "processingS": { "value": 0, "source": "assumed" },
+      "upBps": { "value": null, "source": "assumed", "note": "Not limiting" },
+      "downBps": { "value": null, "source": "assumed", "note": "Not limiting" },
+      "availability": { "value": 0.999, "source": "assumed" },
+      "minElevationDeg": { "value": 0, "source": "assumed" },
+      "terminalCost": { "value": null, "source": "assumed" },
+      "costPerMB": { "value": null, "source": "assumed" },
+      "costPerMonth": { "value": null, "source": "assumed" }
+    },
+    {
+      "id": "custom",
+      "label": "Custom",
+      "orbit": "GEO",
+      "use": "User-defined",
+      "satLonDeg": { "value": 143.5, "source": "assumed" },
+      "gateway": {
+        "label": "Canberra",
+        "latDeg": { "value": -35.28, "source": "assumed" },
+        "lonDeg": { "value": 149.13, "source": "assumed" },
+        "altM": { "value": 600, "source": "assumed" }
+      },
+      "processingS": { "value": 0.15, "source": "assumed" },
+      "upBps": { "value": 64000, "source": "assumed" },
+      "downBps": { "value": 64000, "source": "assumed" },
+      "availability": { "value": 0.99, "source": "assumed" },
+      "minElevationDeg": { "value": 5, "source": "assumed" },
+      "terminalCost": { "value": null, "source": "assumed" },
+      "costPerMB": { "value": null, "source": "assumed" },
+      "costPerMonth": { "value": null, "source": "assumed" }
+    }
+  ]
+}

@@ -12,11 +12,13 @@
     { "id": "c2-up", "label": "C2 uplink (GCS → UAV)", "priority": 1, "isC2": true, "rateBps": { "value": 20000, "source": "assumed", "ref": "SPEC §6.5" }, "packetBytes": { "value": 64, "source": "assumed", "note": "MAVLink command" } },
     { "id": "c2-down", "label": "C2 downlink (telemetry)", "priority": 1, "isC2": true, "rateBps": { "value": 50000, "source": "assumed", "ref": "SPEC §6.5" }, "packetBytes": { "value": 128, "source": "assumed" } },
     { "id": "status", "label": "Relay status (per relay → controlling station)", "priority": 2, "rateBps": { "value": 10000, "source": "assumed", "ref": "SPEC §6.5" }, "packetBytes": { "value": 128, "source": "assumed" } },
-    { "id": "video", "label": "Payload video", "priority": 3, "rateBps": { "value": 2000000, "source": "assumed", "ref": "SPEC §6.5" }, "packetBytes": { "value": 1316, "source": "assumed", "note": "7 × 188-byte MPEG-TS packets" } }
+    { "id": "video", "label": "Payload video", "priority": 3, "isVideo": true, "rateBps": { "value": 2000000, "source": "assumed", "ref": "SPEC §6.5" }, "packetBytes": { "value": 1316, "source": "assumed", "note": "7 × 188-byte MPEG-TS packets" } }
   ],
   "requirements": {
     "c2MarginFactor": { "value": 2, "source": "assumed", "ref": "SPEC §6.5", "note": "C2 alone must be able to scale to 2× its demand" },
-    "c2LatencyLimitS": { "value": 0.5, "source": "assumed", "ref": "SPEC §6.5" },
+    "c2RoundTripLimitS": { "value": 2.0, "source": "assumed", "ref": "SPEC §6.5, §6.9", "note": "Set by Shane 16 Dec 2026 (replaces 0.5 s one-way): GEO at both ends ≈ 1.7 s round trip must pass" },
+    "failsafeTimeoutS": { "value": 20, "source": "assumed", "ref": "SPEC §6.9", "note": "C2 link-loss failsafe timeout; set by Shane 16 Dec 2026, editable" },
+    "failsafeMarginS": { "value": 1, "source": "assumed", "ref": "SPEC §6.9", "note": "Flag when the failsafe timeout < round trip + this margin" },
     "videoMinBps": { "value": 64000, "source": "assumed", "ref": "SPEC §6.9" }
   },
   "policy": { "c2Priority": { "value": "strict", "source": "assumed", "note": "C2 > relay status > video; how MeshUltra prioritises traffic is not public (SPEC §13)" } }

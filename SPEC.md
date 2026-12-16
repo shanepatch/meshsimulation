@@ -1,6 +1,6 @@
 # Maritime Mesh Planner — SPEC
 
-**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.6, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
+**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.7, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange)
 
 This is the source of truth for the build. `CLAUDE.md` in the repo root points here. Read this file in full and use Plan Mode before writing code. Accuracy of the physics and the network model matters more than features: every number the app shows must be traceable to an equation in this spec, a cited datasheet value, or a parameter clearly labelled as assumed or calibrated.
 
@@ -187,7 +187,7 @@ Traffic is defined as flows from a source node to a destination node, each with 
 | Relay status | 10 kbit/s per node | 2 | Health of each relay |
 | Mesh control | modelled inside η(N) | – |  |
 
-The C2 requirement for a logistics mission is that both C2 flows are met at the 95% rate (5.2) with a margin (default 2× the required rate), and that latency stays below a limit (default 500 ms).
+The C2 requirement for a logistics mission is that both C2 flows are met at the 95% rate (5.2) with a margin (default 2× the required rate), and that latency stays below a limit (v1.7: a C2 **round-trip** limit, default 2.0 s, set by Shane 16 Dec 2026 so that GEO at both ends, about 1.7 s, passes; it replaces the earlier 500 ms one-way default).
 
 ### 6.6 Routing
 
@@ -211,7 +211,7 @@ v1.6: implemented with HiGHS (npm `highs` 1.16.0, WebAssembly, bundled). One LP 
 - N in η(N) for a clique counts every node within hearing range (either direction) of the clique's nodes, including idle nodes.
 - Strict priority by each class's priority number (default C2 1, relay status 2, video 3; **assumed**, editable in `public/data/presets/mesh.json`). Within a class, flows share a common scale α of their demand, max-min fair by progressive filling, served at most up to demand. Reported separately: the C2 margin (the largest common α the C2 flows could reach; requirement ≥ 2×) and each flow's achievable rate in the airtime left by higher classes. Video rate is per flow; camera/codec presets come with the UI.
 - Relay status flows run from each relay to the controlling station.
-- Latency per hop: slot delay + serialisation (packet/c) + M/D/1 wait ρ·S/(2(1−ρ)), with ρ the busiest containing clique's used share of its usable airtime. Packet sizes (**assumed**): C2 64 B, telemetry 128 B, video 1,316 B.
+- Latency per hop: slot delay + serialisation (packet/c) + queueing wait. v1.7: the wait is the non-preemptive priority M/G/1 (Cobham) formula with deterministic service, W_k = W0 / ((1 − σ_<k)(1 − σ_≤k)), W0 = Σ u_i·S_i/2, where u_i is each flow's share of the constraint's capacity and σ sums the shares of the classes served before (or with) class k; the worst containing constraint (clique or satellite resource) counts. With one class it equals the v1.5 M/D/1 wait ρ·S/(2(1−ρ)). This keeps C2 latency finite when video saturates a clique, as strict priority implies. Packet sizes (**assumed**): C2 64 B, telemetry 128 B, video 1,316 B.
 
 ### 6.8 Validation of the mesh model
 
@@ -247,6 +247,15 @@ Satellite links are a second kind of link alongside the mesh. They do not share 
 - Routing and allocation (6.6, 6.7) treat satellite and mesh paths together. The default policy sends C2 over the mesh when the mesh meets the requirement, and over satellite otherwise. Let the user choose between: mesh preferred, satellite preferred, or both at once (redundant C2).
 - Video over satellite is limited to the satellite rate after C2. Show the resulting video rate, and flag when it falls below a usable minimum (default 64 kbit/s).
 - Flag any C2 failsafe timeout that is shorter than the satellite round trip plus a margin.
+
+### 6.9a Interpretation (v1.7, agreed with Shane 16 Dec 2026)
+
+- **Geometry:** spherical earth (6,378.137 km) and GEO radius 42,164.172 km; look angles from ECEF vectors (checked against the closed-form formulas). One GEO pass = (terminal slant + gateway slant)/c + processing (0.15 s, **assumed**). LEO and terrestrial services use a fixed one-way pass delay including processing (LEO 40 ms, **assumed**).
+- **Defaults:** Velaris on Inmarsat-4 F1 Asia-Pacific (143.5°E) with a Canberra gateway (both **assumed**; Shane believes there is a Canberra gateway, published Inmarsat lists show Perth and Merredin; the choice moves one pass by ≤ 1.5 ms). Velaris 128 kbit/s in each direction (Shane; applied per direction). Availability 99.75 % (Gotonomi datasheet). Ship internet default: Starlink welfare (LEO), option Ka-band non-classified GEO. C2 failsafe timeout 20 s (Shane), flagged when shorter than the round trip + 1 s margin (**assumed**).
+- **Backhaul edges:** every pair of nodes with a usable internet attachment (satellite terminal or terrestrial) gets a directed edge A→B: latency = pass(A) + internet (10 ms, **assumed**) + pass(B); availability = product; it consumes A's up and B's down rate, which are shared resources (Σ flows on edges using a resource ≤ its rate). Backhaul uses no mesh airtime. Example: offshore NSW at 400 ft via Velaris to a ship on Starlink welfare: 0.398 + 0.01 + 0.04 = 0.448 s one way, ≈ 0.91 s C2 round trip; with Ka-band GEO welfare ≈ 1.63 s.
+- **Visibility:** GEO service needs elevation ≥ minimum (5°, **assumed**); an airframe at bank φ masks the satellite when its elevation above the tilted antenna plane falls below a mask angle (pitch ignored); ship superstructure is entered as sectors relative to the bow with a masking elevation.
+- **Policy:** applies to C2 flows. Mesh preferred (default): C2 stays on the mesh when its route meets the C2 margin and round-trip limit, else it moves to a route that includes backhaul. Satellite preferred: C2 on a backhaul route where one exists. Both: a redundant C2 copy on each, both loads counted; the C2 margin takes each flow's better copy. Other flows use the mesh when it has a route, else backhaul. The ideal LP applies no policy: backhaul edges are extra variables under their resource limits.
+- **Not yet modelled:** outage time series for LEO handovers (time stepping, M6) and costs (optimiser, M7); the preset file already holds the fields (unknown costs are null).
 
 **Cost model for the optimiser (8.1):** each satellite terminal, whether on a UAV, a USV or a ship, adds its capital cost and airtime cost to the objective. This lets the optimiser compare, on the same basis: radios on both ships plus satellite C2 in the middle; a high relay UAV; USV relays with or without satellite backhaul; and dedicated ship terminals against using the welfare system.
 
@@ -421,6 +430,8 @@ Out of scope for v1, but design for it now.
 
 - Viasat: Velaris data rates, latency, terminal mass and power, and costs.
 - Amazon Leo for Government: usage terms for UAS C2 and defence use, offshore NSW coverage, terminal mass and power, rates, latency and cost.
+- Viasat: which satellite and which ground station (Canberra, Perth or other) carry Velaris traffic off NSW; is 128 kbit/s per direction or shared; Velaris end-to-end latency.
+- Ship operators: do Starlink's terms allow UAS C2 traffic over a ship's Starlink welfare link (the drone's own link is excluded); what share of the welfare link the UAS operation can use.
 
 **From Aeron Solutions:**
 

@@ -1,7 +1,7 @@
 import { collisionDomain, eta, usableAirtime } from './airtime';
 import { maximalCliques } from './conflict';
 import { route } from './routing';
-import type { DirectedLink, Flow, MacParams, MeshNetwork } from './types';
+import type { BackhaulEdge, DirectedLink, Flow, MacParams, MeshNetwork } from './types';
 
 /**
  * "Ideal" mode (SPEC §6.6): multi-commodity flow linear programme under the clique constraints, letting
@@ -17,6 +17,10 @@ import type { DirectedLink, Flow, MacParams, MeshNetwork } from './types';
  * ideal C2 margin. Only the common level is maximised (the first step of max-min fairness), which is what
  * the comparison needs. Flows with no route are left out (served 0) rather than forcing t = 0.
  * Rates are scaled to Mbit/s inside the LP for numerical conditioning.
+ *
+ * Satellite / internet backhaul edges (§6.9) are extra variables with no airtime; each backhaul resource r
+ * adds Σ_f Σ_{e uses r} x_f,e ≤ C_r. The ideal mode applies no satellite policy: it may use any mix of mesh
+ * and backhaul, which is the theoretical best the comparison needs.
  *
  * The solver is injected (HiGHS compiled to WebAssembly in the app and tests), so this module stays
  * environment-neutral.
@@ -47,6 +51,7 @@ export interface IdealResult {
 }
 
 const MBPS = 1e6;
+const T_MAX = 1e6;
 const num = (x: number) => (Number.isInteger(x) ? String(x) : x.toPrecision(15));
 
 /** Pairs usable in both directions (§6.2). */
@@ -54,13 +59,29 @@ function usableLinks(net: MeshNetwork): DirectedLink[] {
   return [...net.links.values()].filter((l) => net.links.has(`${l.rx}>${l.tx}`));
 }
 
+function backhaulEdges(net: MeshNetwork): BackhaulEdge[] {
+  const e = net.backhaul?.edges;
+  return e ? [...e.values()].filter((x) => e.has(`${x.rx}~>${x.tx}`)) : [];
+}
+
 export function idealAllocate(net: MeshNetwork, flowsIn: readonly Flow[], p: MacParams, solver: LpSolver): IdealResult {
-  const links = usableLinks(net);
-  const cliques = maximalCliques(net, links).map((ls) => {
+  const meshLinks = usableLinks(net);
+  const bh = backhaulEdges(net);
+  const links: DirectedLink[] = [...meshLinks, ...bh];
+  const resources = [...(net.backhaul?.resources ?? new Map<string, number>())].filter(([id]) => bh.some((e) => e.resources.includes(id)));
+  const resourceRows = (nFlows: number) => {
+    const ids = new Map(links.map((l, li) => [l.id, li]));
+    return resources.map(([id, cap], ri) => {
+      const terms: string[] = [];
+      for (const e of bh) if (e.resources.includes(id)) for (let fi = 0; fi < nFlows; fi++) terms.push(`+ x${fi}_${ids.get(e.id)!}`);
+      return ` r${ri}: ${terms.join(' ')} <= ${num(cap / MBPS)}`;
+    });
+  };
+  const cliques = maximalCliques(net, meshLinks).map((ls) => {
     const n = collisionDomain(net, ls.flatMap((l) => [l.tx, l.rx])).size;
     return { links: ls, cap: usableAirtime(n, p), eta: eta(n, p) };
   });
-  const flows = flowsIn.map((f) => ({ f, routable: f.src !== f.dst && route(net, f.src, f.dst) !== null }));
+  const flows = flowsIn.map((f) => ({ f, routable: f.src !== f.dst && route(net, f.src, f.dst, 'airtime', 'any') !== null }));
   const served = new Map<string, number>();
   const achievable = new Map<string, number>();
   let c2Margin = Infinity;
@@ -99,10 +120,13 @@ export function idealAllocate(net: MeshNetwork, flowsIn: readonly Flow[], p: Mac
       for (const l of q.links) all.forEach((_, fi) => terms.push(`+ ${num(MBPS / l.capacityBps)} ${v(fi, ids.get(l.id)!)}`));
       rows.push(` q${qi}: ${terms.join(' ')} <= ${num(q.cap)}`);
     });
-    const lp = `Maximize\n obj: t\nSubject To\n${rows.join('\n')}\nEnd\n`;
+    rows.push(...resourceRows(all.length));
+    // t is bounded so a flow over unlimited (terrestrial) backhaul alone stays finite; t at the bound = ∞.
+    const lp = `Maximize\n obj: t\nSubject To\n${rows.join('\n')}\nBounds\n t <= ${T_MAX}\nEnd\n`;
     const sol = solver.solve(lp);
     if (sol.Status !== 'Optimal') throw new Error(`Ideal LP for priority ${pr}: ${sol.Status}`);
-    const t = sol.Columns.t?.Primal ?? 0;
+    const tRaw = sol.Columns.t?.Primal ?? 0;
+    const t = tRaw >= T_MAX * (1 - 1e-9) ? Infinity : tRaw;
     for (const x of flows.filter((y) => y.f.priority === pr)) {
       const ok = x.routable && x.f.demandBps > 0;
       achievable.set(x.f.id, ok ? t * x.f.demandBps : 0);
@@ -136,6 +160,7 @@ export function idealAllocate(net: MeshNetwork, flowsIn: readonly Flow[], p: Mac
       for (const l of q.links) fixedAll.forEach((_, fi) => terms.push(`+ ${num(MBPS / l.capacityBps)} ${v(fi, ids.get(l.id)!)}`));
       rows.push(` q${qi}: ${terms.join(' ')} <= ${num(q.cap)}`);
     });
+    rows.push(...resourceRows(fixedAll.length));
     // Minimise total airtime so the reported loads carry no needless detours.
     links.forEach((l, li) => fixedAll.forEach((_, fi) => airtime.push(`+ ${num(MBPS / l.capacityBps)} ${v(fi, li)}`)));
     const sol = solver.solve(`Minimize\n obj: ${airtime.join(' ')}\nSubject To\n${rows.join('\n')}\nEnd\n`);
