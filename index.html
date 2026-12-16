@@ -4,13 +4,41 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Maritime Mesh Planner</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='6' cy='24' r='4' fill='%230072B2'/%3E%3Ccircle cx='26' cy='24' r='4' fill='%230072B2'/%3E%3Ccircle cx='16' cy='8' r='4' fill='%230072B2'/%3E%3Cpath d='M6 24 16 8 26 24Z' fill='none' stroke='%230072B2' stroke-width='2'/%3E%3C/svg%3E" />
   </head>
   <body>
-    <main id="app">
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <header class="topbar">
       <h1>Maritime Mesh Planner</h1>
-      <p>Placeholder page. The user interface arrives in milestone 5 (SPEC §10).</p>
-      <p id="version"></p>
-    </main>
+      <div id="summary" class="summary" aria-live="polite"></div>
+      <div class="topbar-actions">
+        <div id="units" class="units" aria-label="Units"></div>
+      </div>
+    </header>
+    <div class="layout">
+      <aside id="inputs" class="sidebar" aria-label="Inputs">
+        <p class="muted">Scenario, nodes and flows arrive in the next step (M5b).</p>
+      </aside>
+      <main class="main">
+        <div id="map" class="map" role="application" aria-label="Network map"></div>
+        <section id="bottom" class="bottom" aria-label="Results and charts"></section>
+      </main>
+    </div>
+    <footer class="disclaimer">
+      <small
+        >Planning estimate only. Propagation uses a simplified over-sea model (spherical-earth two-ray with seawater reflection, sea-state roughness and antenna heave, single knife-edge obstacles). The mesh model uses <strong>assumed</strong> MeshUltra MAC parameters (airtime efficiency, per-node overhead, traffic priority) until calibrated from flight-test data, and satellite rates and latencies are assumed until confirmed by the providers. Results must be validated by flight test. Airspace boundaries shown may be out of date: always use the current AIP/DAH and NOTAMs. Not for navigation. © Aeron Solutions.</small
+      >
+      <small id="version" class="version"></small>
+    </footer>
+    <dialog id="first-run" aria-labelledby="first-run-title">
+      <h2 id="first-run-title">Planning estimate only</h2>
+      <p>
+        Propagation uses a simplified over-sea model (spherical-earth two-ray with seawater reflection, sea-state roughness and antenna heave, single knife-edge obstacles).
+        The mesh model uses <strong>assumed</strong> MeshUltra MAC parameters until calibrated from flight-test data, and satellite figures are assumed until confirmed by the providers.
+      </p>
+      <p><strong>Results must be validated by flight test.</strong> Airspace boundaries shown may be out of date: always use the current AIP/DAH and NOTAMs. Not for navigation.</p>
+      <form method="dialog"><button class="btn" value="ok" autofocus>I understand</button></form>
+    </dialog>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

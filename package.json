@@ -10,15 +10,20 @@
     "build:public": "npm run typecheck && PUBLIC_BUILD=true vite build && node scripts/verify-public.mjs",
     "preview": "vite preview",
     "test": "npm run typecheck && vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "smoke": "npm run build && node scripts/smoke.mjs"
   },
   "devDependencies": {
+    "@types/geojson": "7946.0.16",
+    "@types/leaflet": "1.9.23",
     "@types/node": "22.20.8",
     "typescript": "7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "highs": "1.16.0"
+    "highs": "1.16.0",
+    "leaflet": "1.9.4",
+    "uplot": "1.6.32"
   }
 }
