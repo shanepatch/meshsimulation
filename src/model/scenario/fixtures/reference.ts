@@ -1,6 +1,6 @@
 import { destination } from '../../propagation/geo';
 import { nodeFromPlatform, type Library } from '../library';
-import type { Scenario } from '../types';
+import type { LogisticsMission, Scenario } from '../types';
 
 /**
  * Built-in reference mission (SPEC §7.1), static snapshot for M5: the logistics UAV at 400 ft midway between
@@ -44,6 +44,41 @@ export function referenceScenario(lib: Library): Scenario {
 }
 
 /**
+ * A logistics mission for an existing scenario, from the preset defaults: the first UAV flies from the C2
+ * node (or the first ship) to the last other ship. Phoenix performance when the UAV has no platform figures.
+ * Returns null when the scenario has no UAV or not two other nodes.
+ */
+export function defaultLogisticsMission(s: Scenario, lib: Library): LogisticsMission | null {
+  const uav = s.nodes.find((n) => n.kind === 'uav' && n.role === 'endpoint') ?? s.nodes.find((n) => n.kind === 'uav');
+  const others = s.nodes.filter((n) => n.id !== uav?.id);
+  const launch = others.find((n) => n.role === 'c2' && n.kind === 'ship') ?? others.find((n) => n.kind === 'ship') ?? others[0];
+  const recv = [...others].reverse().find((n) => n.id !== launch?.id && n.kind === 'ship') ?? [...others].reverse().find((n) => n.id !== launch?.id);
+  if (!uav || !launch || !recv) return null;
+  const d = lib.missionDefaults;
+  const p = lib.platforms.find((x) => x.id === uav.platformId && x.cruiseSpeedMps) ?? lib.platforms.find((x) => x.id === 'arace-phoenix');
+  if (!p?.cruiseSpeedMps || !p.enduranceS || !p.maxRangeM || !p.verticalSpeedMps) throw new Error('No UAV preset with performance figures');
+  return {
+    template: 'logistics',
+    uavId: uav.id,
+    launchId: launch.id,
+    receiveId: recv.id,
+    deckAltM: d.deckAltM,
+    cruiseAltM: d.cruiseAltM,
+    delivery: d.delivery,
+    hoverAltM: d.hoverAltM,
+    holdS: d.holdS,
+    cruiseSpeedMps: p.cruiseSpeedMps,
+    verticalSpeedMps: p.verticalSpeedMps,
+    turnRateDegS: d.turnRateDegS,
+    returnToLaunch: true,
+    stepS: d.stepS,
+    enduranceS: p.enduranceS,
+    maxRangeM: p.maxRangeM,
+    landingReserveFraction: d.landingReserveFraction,
+  };
+}
+
+/**
  * The reference mission as a time-stepped logistics delivery (SPEC §7.1, M6): the UAV launches from ship A's
  * deck, cruises at 400 ft to ship B, hovers at 200 ft for the delivery and returns. Both ships stationary
  * by default (give ship B a `velocity` to make it steam). Phoenix figures from the operator manual with a
@@ -52,34 +87,14 @@ export function referenceScenario(lib: Library): Scenario {
 export function referenceMission(lib: Library): Scenario {
   const s = referenceScenario(lib);
   const d = lib.missionDefaults;
-  const p = lib.platforms.find((x) => x.id === 'arace-phoenix');
-  if (!p?.cruiseSpeedMps || !p.enduranceS || !p.maxRangeM || !p.verticalSpeedMps) throw new Error('Phoenix preset lacks performance figures');
   const shipA = s.nodes.find((n) => n.id === 'shipA')!;
   const nodes = s.nodes.map((n) => (n.id === 'uav' ? { ...n, position: shipA.position, antennaHeightM: d.deckAltM } : n));
   return {
     ...s,
     name: 'Reference mission: ship-to-ship delivery',
     nodes,
-    ideal: false,
+    ideal: true,
     seed: d.seed,
-    mission: {
-      template: 'logistics',
-      uavId: 'uav',
-      launchId: 'shipA',
-      receiveId: 'shipB',
-      deckAltM: d.deckAltM,
-      cruiseAltM: d.cruiseAltM,
-      delivery: d.delivery,
-      hoverAltM: d.hoverAltM,
-      holdS: d.holdS,
-      cruiseSpeedMps: p.cruiseSpeedMps,
-      verticalSpeedMps: p.verticalSpeedMps,
-      turnRateDegS: d.turnRateDegS,
-      returnToLaunch: true,
-      stepS: d.stepS,
-      enduranceS: p.enduranceS,
-      maxRangeM: p.maxRangeM,
-      landingReserveFraction: d.landingReserveFraction,
-    },
+    mission: defaultLogisticsMission(s, lib)!,
   };
 }

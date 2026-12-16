@@ -116,3 +116,19 @@ export function runSweep(
     }
   return { x, y, cells, stepS, seed: s.seed ?? 1, stopped, elapsedMs: (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0 };
 }
+
+/** `count` evenly spaced values from `from` to `to` inclusive (integers when `integer`, duplicates removed). */
+export function sweepValues(from: number, to: number, count: number, integer = false): number[] {
+  const n = Math.max(1, Math.floor(count));
+  const v = n === 1 ? [from] : Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1));
+  return integer ? [...new Set(v.map((x) => Math.round(x)))] : v;
+}
+
+/** The metrics a sweep can show, from the mission summary. */
+export const SWEEP_METRICS = {
+  fractionC2Met: { label: 'C2 requirement met (fraction of time)', get: (s: SweepCell['summary']) => s?.fractionC2Met ?? NaN },
+  minC2Margin: { label: 'Minimum C2 margin over the mission (×)', get: (s: SweepCell['summary']) => s?.minC2Margin ?? NaN },
+  fractionVideoMet: { label: 'Video minimum met (fraction of time)', get: (s: SweepCell['summary']) => s?.fractionVideoMet ?? NaN },
+  c2OnBackhaulFraction: { label: 'C2 via satellite (fraction of time)', get: (s: SweepCell['summary']) => (s ? s.c2OnBackhaulS / s.durationS : NaN) },
+} as const;
+export type SweepMetric = keyof typeof SWEEP_METRICS;

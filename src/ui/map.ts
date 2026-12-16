@@ -18,6 +18,8 @@ export interface MapApi {
   /** Highlight one flow's route (null clears). */
   highlight(flowId: string | null): void;
   fit(): void;
+  /** Mission track (M6) drawn under the nodes; nodes in `locked` follow the mission and can't be dragged. */
+  setMission(track: { lat: number; lon: number }[] | null, locked: ReadonlySet<string>): void;
 }
 
 export interface MapHooks {
@@ -118,6 +120,8 @@ export function createMap(el: HTMLElement, hooks: MapHooks = {}): MapApi {
   };
 
   let last: { s: scenario.Scenario; a: scenario.ScenarioAnalysis } | null = null;
+  const trackLayer = L.layerGroup().addTo(map);
+  let locked: ReadonlySet<string> = new Set();
   let highlighted: string | null = null;
   let fitted = false;
 
@@ -214,8 +218,9 @@ export function createMap(el: HTMLElement, hooks: MapHooks = {}): MapApi {
     nodeLayer.clearLayers();
     s.nodes.forEach((n, i) => {
       const c = colourFor(n, i);
+      const fixed = locked.has(n.id);
       const m = L.marker([n.position.lat, n.position.lon], {
-        draggable: true,
+        draggable: !fixed,
         title: n.name,
         icon: L.divIcon({
           className: 'node-icon',
@@ -224,7 +229,7 @@ export function createMap(el: HTMLElement, hooks: MapHooks = {}): MapApi {
           iconAnchor: [13, 13],
         }),
       });
-      m.bindTooltip(`<b>${escapeHtml(n.name)}</b><br>${alt(n.antennaHeightM)} ${n.kind === 'ship' || n.kind === 'usv' ? 'above waterline' : 'AMSL'}${n.sat ? `<br>${escapeHtml(s.satellite.services.find((x) => x.id === n.sat!.serviceId)?.label ?? '')}` : ''}<br><i>Drag to move</i>`, { direction: 'top', offset: [0, -12] });
+      m.bindTooltip(`<b>${escapeHtml(n.name)}</b><br>${alt(n.antennaHeightM)} ${n.kind === 'ship' || n.kind === 'usv' ? 'above waterline' : 'AMSL'}${n.sat ? `<br>${escapeHtml(s.satellite.services.find((x) => x.id === n.sat!.serviceId)?.label ?? '')}` : ''}<br><i>${fixed ? 'Follows the mission: use the time slider' : 'Drag to move'}</i>`, { direction: 'top', offset: [0, -12] });
       m.on('dragend', () => {
         const p = m.getLatLng();
         hooks.onNodeMoved?.(n.id, p.lat, p.lng);
@@ -266,6 +271,15 @@ export function createMap(el: HTMLElement, hooks: MapHooks = {}): MapApi {
       drawRoute();
     },
     fit,
+    setMission(track, lk) {
+      locked = lk;
+      trackLayer.clearLayers();
+      if (track && track.length > 1)
+        L.polyline(
+          track.map((p) => [p.lat, p.lon] as L.LatLngTuple),
+          { color: '#1b1b1b', weight: 2, dashArray: '2 6', opacity: 0.8, interactive: false },
+        ).addTo(trackLayer);
+    },
   };
 }
 

@@ -2,7 +2,7 @@ import { scenario, sea } from '../model';
 import type { Store } from '../state/store';
 import { colourFor } from './colours';
 import { Bindings, checkField, h, numberField, selectField, textField } from './dom';
-import { altConv, rateConv, units } from './units';
+import { altConv, rangeConv, rateConv, speedConv, units } from './units';
 
 type Scenario = scenario.Scenario;
 type ScenarioNode = scenario.ScenarioNode;
@@ -146,6 +146,23 @@ export function createPanels(root: HTMLElement, o: { store: Store; lib: scenario
         }),
         numberField(b, { label: 'Heading', unit: '°T', get: () => get().headingDeg, set: (v) => set((x) => void (x.headingDeg = v)), min: 0, max: 360 }),
       ),
+      n.kind === 'ship' || n.kind === 'usv'
+        ? h(
+            'div',
+            { class: 'row2' },
+            numberField(b, {
+              label: 'Speed',
+              unit: units.get().speed,
+              get: () => get().velocity?.speedMps ?? 0,
+              set: (v) => set((x) => void (v > 0 ? (x.velocity = { courseDeg: x.velocity?.courseDeg ?? x.headingDeg, speedMps: v }) : delete x.velocity)),
+              ...speedConv(),
+              min: 0,
+              decimals: 1,
+              help: 'Steady course in mission runs; position above is at mission start',
+            }),
+            numberField(b, { label: 'Course', unit: '°T', get: () => get().velocity?.courseDeg ?? get().headingDeg, set: (v) => set((x) => void (x.velocity = { speedMps: x.velocity?.speedMps ?? 0, courseDeg: v })), min: 0, max: 360 }),
+          )
+        : null,
       n.kind === 'uav'
         ? numberField(b, { label: 'Altitude hold σ', unit: 'm', get: () => get().heightSigmaM, set: (v) => set((x) => void (x.heightSigmaM = v)), min: 0, max: 50, help: 'Assumed 5 m (SPEC §4.3)' })
         : null,
@@ -448,6 +465,101 @@ export function createPanels(root: HTMLElement, o: { store: Store; lib: scenario
     );
   }
 
+  function missionPanel(): HTMLElement {
+    const s = () => store.get();
+    const m = () => s().mission!;
+    const set = (fn: (x: scenario.LogisticsMission) => void, rebuild = false) => up((sc) => fn(sc.mission!), rebuild);
+    const toggle = checkField(b, {
+      label: 'Logistics delivery mission (time stepped)',
+      get: () => !!s().mission,
+      set: (v) =>
+        up((sc) => {
+          if (!v) delete sc.mission;
+          else {
+            const mm = scenario.defaultLogisticsMission(sc, lib);
+            if (mm) {
+              sc.mission = mm;
+              sc.seed ??= lib.missionDefaults.seed;
+            }
+          }
+        }, true),
+    });
+    if (!s().mission)
+      return h(
+        'details',
+        { class: 'panel', open: true },
+        h('summary', {}, 'Mission'),
+        toggle,
+        h('p', { class: 'help' }, 'Without a mission the analysis is one snapshot at the node positions. A mission needs a UAV and two other nodes (launch and receiving ship).'),
+      );
+    const nodeOpts = (f: (n: ScenarioNode) => boolean) => s().nodes.filter(f).map((n) => ({ value: n.id, label: n.name }));
+    const ac = altConv();
+    const au = units.get().alt;
+    return h(
+      'details',
+      { class: 'panel', open: true },
+      h('summary', {}, 'Mission', assumed.cloneNode(true)),
+      toggle,
+      selectField(b, { label: 'UAV', options: nodeOpts((n) => n.kind === 'uav'), get: () => m().uavId, set: (v) => set((x) => void (x.uavId = v), true) }),
+      h(
+        'div',
+        { class: 'row2' },
+        selectField(b, { label: 'Launch from', options: nodeOpts((n) => n.id !== m().uavId), get: () => m().launchId, set: (v) => set((x) => void (x.launchId = v)) }),
+        selectField(b, { label: 'Deliver to', options: nodeOpts((n) => n.id !== m().uavId), get: () => m().receiveId, set: (v) => set((x) => void (x.receiveId = v)) }),
+      ),
+      h(
+        'div',
+        { class: 'row2' },
+        numberField(b, { label: 'Cruise altitude', unit: au, get: () => m().cruiseAltM, set: (v) => set((x) => void (x.cruiseAltM = v)), ...ac, min: 1, decimals: 0 }),
+        numberField(b, { label: 'Deck height', unit: au, get: () => m().deckAltM, set: (v) => set((x) => void (x.deckAltM = v)), ...ac, min: 0, decimals: 0 }),
+      ),
+      h(
+        'div',
+        { class: 'row2' },
+        selectField(b, {
+          label: 'Delivery',
+          options: [
+            { value: 'hover', label: 'Hover, lower on a strop' },
+            { value: 'land', label: 'Land on deck' },
+          ],
+          get: () => m().delivery,
+          set: (v) => set((x) => void (x.delivery = v as 'hover' | 'land')),
+        }),
+        numberField(b, { label: 'Hover height', unit: au, get: () => m().hoverAltM, set: (v) => set((x) => void (x.hoverAltM = v)), ...ac, min: 1, decimals: 0 }),
+      ),
+      h(
+        'div',
+        { class: 'row2' },
+        numberField(b, { label: 'Hold over ship', unit: 's', get: () => m().holdS, set: (v) => set((x) => void (x.holdS = v)), min: 0, help: 'Assumed 300 s' }),
+        checkField(b, { label: 'Return to launch', get: () => m().returnToLaunch, set: (v) => set((x) => void (x.returnToLaunch = v)) }),
+      ),
+      h(
+        'div',
+        { class: 'row2' },
+        numberField(b, { label: 'Cruise speed', unit: units.get().speed, get: () => m().cruiseSpeedMps, set: (v) => set((x) => void (x.cruiseSpeedMps = v)), ...speedConv(), min: 0.1, decimals: 1, help: 'Phoenix 16 m/s (operator manual)' }),
+        numberField(b, { label: 'Climb / descent rate', unit: 'm/s', get: () => m().verticalSpeedMps, set: (v) => set((x) => void (x.verticalSpeedMps = v)), min: 0.1, help: 'Assumed 2.5 m/s' }),
+      ),
+      h(
+        'div',
+        { class: 'row2' },
+        numberField(b, { label: 'Endurance (published)', unit: 'h', get: () => m().enduranceS / 3600, set: (v) => set((x) => void (x.enduranceS = v * 3600)), min: 0.1, decimals: 2, help: 'Phoenix up to 6 h' }),
+        numberField(b, { label: 'Range (published)', unit: units.get().range, get: () => m().maxRangeM, set: (v) => set((x) => void (x.maxRangeM = v)), ...rangeConv(), min: 1, decimals: 0, help: 'Phoenix up to 340 km' }),
+      ),
+      h(
+        'div',
+        { class: 'row2' },
+        numberField(b, { label: 'Landing reserve', unit: '%', get: () => m().landingReserveFraction * 100, set: (v) => set((x) => void (x.landingReserveFraction = v / 100)), min: 0, max: 90, help: 'Assumed 30 % battery on landing' }),
+        numberField(b, { label: 'Turn rate', unit: '°/s', get: () => m().turnRateDegS, set: (v) => set((x) => void (x.turnRateDegS = v)), min: 0.1, max: 30, help: 'Sets bank in turns (satellite masking)' }),
+      ),
+      h(
+        'div',
+        { class: 'row2' },
+        numberField(b, { label: 'Time step', unit: 's', get: () => m().stepS, set: (v) => set((x) => void (x.stepS = v)), min: 1, max: 600, step: 1, help: 'SPEC §7 default 5 s' }),
+        numberField(b, { label: 'Random seed', get: () => s().seed ?? 1, set: (v) => up((x) => void (x.seed = Math.round(v))), step: 1, help: 'LEO handover outages' }),
+      ),
+    );
+  }
+
   function rebuild() {
     b.clear();
     const s = store.get();
@@ -456,6 +568,7 @@ export function createPanels(root: HTMLElement, o: { store: Store; lib: scenario
       h('p', { class: 'scenario-name' }, s.name),
       checkField(b, { label: 'Also solve the ideal multi-path LP (SPEC §6.6)', get: () => store.get().ideal, set: (v) => up((x) => void (x.ideal = v)) }),
       environment(),
+      missionPanel(),
       section('Nodes'),
       ...s.nodes.map((n, i) => nodePanel(n, i)),
       addNode(),

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import highsLoader from 'highs';
 import wasmUrl from 'highs/runtime?url';
-import { mesh, scenario } from '../model';
+import { mesh, mission, scenario } from '../model';
 import type { Request, Response, SelfTestResult } from './protocol';
 
 /** Model worker: runs every analysis off the UI thread. HiGHS is loaded once, from the bundled wasm. */
@@ -24,6 +24,16 @@ async function selfTest(): Promise<SelfTestResult> {
   return { highs: true, idealC2Margin: r.c2Margin, ms: performance.now() - t0 };
 }
 
+/** Progress messages, at most every 1 % (the worker runs synchronously; stopping terminates it). */
+const progress = (id: number) => {
+  let last = -1;
+  return (f: number) => {
+    if (f - last < 0.01 && f < 1) return;
+    last = f;
+    (self as unknown as Worker).postMessage({ id, progress: f } satisfies Response);
+  };
+};
+
 self.onmessage = async (e: MessageEvent<Request>) => {
   const req = e.data;
   let res: Response;
@@ -33,7 +43,13 @@ self.onmessage = async (e: MessageEvent<Request>) => {
         res = { id: req.id, ok: true, result: await selfTest() };
         break;
       case 'analyse':
-        res = { id: req.id, ok: true, result: scenario.analyseScenario(req.scenario, req.lib, req.scenario.ideal ? await getSolver() : undefined) };
+        res = { id: req.id, ok: true, result: mission.analyseAt(req.scenario, req.lib, req.timeS, req.scenario.ideal ? await getSolver() : undefined) };
+        break;
+      case 'run':
+        res = { id: req.id, ok: true, result: mission.runMission(req.scenario, req.lib, { ...(req.stepS ? { stepS: req.stepS } : {}), onProgress: progress(req.id) }) };
+        break;
+      case 'sweep':
+        res = { id: req.id, ok: true, result: mission.runSweep(req.scenario, req.lib, req.x, req.y, { ...(req.stepS ? { stepS: req.stepS } : {}), onProgress: progress(req.id) }) };
         break;
       case 'profile':
         res = { id: req.id, ok: true, result: scenario.routeProfile(req.scenario, req.lib, req.movingId, req.start, req.end) };

@@ -12,7 +12,7 @@ import type { Scenario } from '../scenario/types';
 import { logisticsPlan, steadyPosition } from './logistics';
 import { mulberry32 } from './random';
 import { analyseAt, defaultSnapshotTime, drawOutages, enduranceCheck, missionPlan, nodePositionAt, runMission, scenarioAt } from './run';
-import { applySweepParam, runSweep } from './sweep';
+import { applySweepParam, runSweep, sweepValues } from './sweep';
 import { analyseScenario } from '../scenario/analyse';
 import { referenceScenario } from '../scenario/fixtures/reference';
 import { sampleTrack, steadyTrack, type Track } from './track';
@@ -261,6 +261,11 @@ describe('moment analysis (M6)', () => {
 
 describe('parameter sweeps (M6, SPEC §7)', () => {
   const s = referenceMission(lib);
+  it('spaces values evenly, integers without duplicates', () => {
+    expect(sweepValues(0, 10, 3)).toEqual([0, 5, 10]);
+    expect(sweepValues(0, 3, 6, true)).toEqual([0, 1, 2, 3]);
+    expect(sweepValues(7, 9, 1)).toEqual([7]);
+  });
   it('applies inputs to a copy', () => {
     const c = applySweepParam(s, { kind: 'cruiseAlt' }, 300);
     expect(c.mission!.cruiseAltM).toBe(300);

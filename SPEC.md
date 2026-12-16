@@ -1,6 +1,6 @@
 # Maritime Mesh Planner — SPEC
 
-**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.8, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange) · **Live:** https://aeronsolutions.com/meshsimulation/
+**Owner:** Shane, Aeron Solutions · **Project:** NMP1983 (AeroPM) · **Status:** spec v1.9, 16 Dec 2026 · **Companion to:** UAS Range Planner (`../uasrange`, deployed at aeronsolutions.com/uasrange) · **Live:** https://aeronsolutions.com/meshsimulation/
 
 This is the source of truth for the build. `CLAUDE.md` in the repo root points here. Read this file in full and use Plan Mode before writing code. Accuracy of the physics and the network model matters more than features: every number the app shows must be traceable to an equation in this spec, a cited datasheet value, or a parameter clearly labelled as assumed or calibrated.
 
@@ -256,7 +256,8 @@ Satellite links are a second kind of link alongside the mesh. They do not share 
 - **Backhaul edges:** every pair of nodes with a usable internet attachment (satellite terminal or terrestrial) gets a directed edge A→B: latency = pass(A) + internet (10 ms, **assumed**) + pass(B); availability = product; it consumes A's up and B's down rate, which are shared resources (Σ flows on edges using a resource ≤ its rate). Backhaul uses no mesh airtime. Example: offshore NSW at 400 ft via Velaris to a ship on Starlink welfare: 0.398 + 0.01 + 0.04 = 0.448 s one way, ≈ 0.91 s C2 round trip; with Ka-band GEO welfare ≈ 1.63 s.
 - **Visibility:** GEO service needs elevation ≥ minimum (5°, **assumed**); an airframe at bank φ masks the satellite when its elevation above the tilted antenna plane falls below a mask angle (pitch ignored); ship superstructure is entered as sectors relative to the bow with a masking elevation.
 - **Policy:** applies to C2 flows. Mesh preferred (default): C2 stays on the mesh when its route meets the C2 margin and round-trip limit, else it moves to a route that includes backhaul. Satellite preferred: C2 on a backhaul route where one exists. Both: a redundant C2 copy on each, both loads counted; the C2 margin takes each flow's better copy. Other flows use the mesh when it has a route, else backhaul. The ideal LP applies no policy: backhaul edges are extra variables under their resource limits.
-- **Not yet modelled:** outage time series for LEO handovers (time stepping, M6) and costs (optimiser, M7); the preset file already holds the fields (unknown costs are null).
+- **Over time (v1.9, M6):** LEO handover outages arrive as a Poisson process at `outagesPerHour` with exponentially distributed durations of mean `outageMeanS` (both **assumed**; Starlink welfare 4 per hour, 2 s), drawn from the scenario's seed; during an outage the node has no internet attachment. GEO availability stays a static factor. The UAV's bank in turns (§7a) feeds the airframe masking test.
+- **Not yet modelled:** costs (optimiser, M7); the preset file already holds the fields (unknown costs are null).
 
 **Cost model for the optimiser (8.1):** each satellite terminal, whether on a UAV, a USV or a ship, adds its capital cost and airtime cost to the objective. This lets the optimiser compare, on the same basis: radios on both ships plus satellite C2 in the middle; a high relay UAV; USV relays with or without satellite backhaul; and dedicated ship terminals against using the welfare system.
 
@@ -269,6 +270,15 @@ Satellite links are a second kind of link alongside the mesh. They do not share 
 - **Mission template: logistics delivery to a ship.** The logistics UAV flies from a launch point to a receiving ship, which may itself be moving, at a set altitude and speed, holds over the ship for a delivery period, and returns. The C2 source is a named ground station or ship. Relays are placed by the user or by the optimiser.
 - **Parameter sweeps.** Any numeric input can be swept: relay UAV altitude (for example 1,000 to 8,000 ft), logistics UAV altitude, USV antenna height, sea state, k-factor, number of relays, and bandwidth. Show the result as a heatmap of the chosen metric, for example the minimum C2 margin over the mission or the percentage of time the requirement is met.
 - Keep link computation fast: precompute two-ray gain against range on a grid per antenna-height pair and interpolate, and cache links whose end positions have not changed.
+
+### 7a Interpretation (v1.9, M6)
+
+- **Mission template.** Phases: vertical climb from the launch deck to cruise altitude; cruise at the set speed to the receiving ship, intercepting it if it steams (fixed-point iteration on the meeting time); vertical descent to the hover height (or to the deck when landing); hold for the delivery period, following the ship; vertical climb; cruise back to the launch ship (intercepting it if it moves); vertical landing. Climb and descent rate 2.5 m/s and hold 300 s are **assumed**. Horizontal paths are great circles; heights are antenna heights. Ships move on a steady course and speed from their start position.
+- **Bank.** Turns are coordinated at a constant rate ω (3°/s, **assumed**): bank = atan(V·ω/g), held for |Δψ|/ω centred on the track vertex, + for a right turn. The turn radius (≈ 300 m at 16 m/s) is ignored for link geometry. Heading changes made in the hover (vertical legs) are yaw, not bank.
+- **Endurance.** Usable endurance and range = published figure × (1 − landing reserve). Phoenix (operator manual, via Shane): 16 m/s, up to 6 h, up to 340 km; landing reserve 30 % (**assumed**, Shane) → 4.2 h and 238 km. Hover and climb are counted as time only (no power model).
+- **Time stepping.** Steps at the mission step (default 5 s) from 0 to the end, plus the final instant. Each step stands for the interval to the next one in time fractions. A step meets the C2 requirement when every C2 flow has a route and there is no C2 margin, round-trip or failsafe flag; video is met when every video flow has a route and no video-minimum flag. The ideal LP is not solved per step. Links whose two ends (and any tracked node) are unchanged are reused from a cache within a run.
+- **Single-moment view.** With a mission, the static analysis shows the chosen time; the default is the middle of the outbound cruise, which reproduces the M5 midpoint snapshot.
+- **Sweeps.** Each cell is a full mission run with the scenario's seed, at a coarser step (default 30 s, **assumed** adequate; the coarse step under-samples short outages). Inputs: cruise altitude, hover height, ship separation, any node's antenna height, sea state, k-factor, bandwidth. Number of relays is not yet sweepable (needs the optimiser's placement, M7).
 
 ### 7.1 Reference mission: ship-to-ship parts delivery
 
@@ -419,6 +429,8 @@ Out of scope for v1, but design for it now.
 - Speed, endurance and the sea-state limit.
 
 **From the logistics and relay UAV teams:**
+
+- Phoenix: realistic endurance and range with a 6 kg payload and the landing reserve, climb and descent rates, and hover power (the model takes the operator-manual figures × (1 − 30 %), §7a).
 
 - Altitude bands, cruise speeds, endurance, and orbit capability of relay UAVs.
 - Required C2, telemetry and video data rates, and the latency limit.

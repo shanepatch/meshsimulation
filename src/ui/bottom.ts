@@ -7,6 +7,8 @@ import { h } from './dom';
 import { db, dbm, dist, ms, pct, rate, times } from './format';
 import type { ModelClient } from './modelClient';
 import { toRange, toRate, units } from './units';
+import { createMissionPane, createSweepPane, linkModeChart } from './missionViews';
+import type { mission } from '../model';
 
 type Analysis = scenario.ScenarioAnalysis;
 type Scenario = scenario.Scenario;
@@ -15,20 +17,29 @@ type Scenario = scenario.Scenario;
  * Results under the map (SPEC §9): flows and flags, network (airtime per node, cliques, satellite
  * resources), the link inspector, and charts. Everything shown comes from the worker's analysis.
  */
-type TabId = 'flows' | 'network' | 'link' | 'charts';
+type TabId = 'flows' | 'mission' | 'network' | 'link' | 'charts' | 'sweep';
 const TABS: { id: TabId; label: string }[] = [
   { id: 'flows', label: 'Flows and flags' },
+  { id: 'mission', label: 'Mission' },
   { id: 'network', label: 'Network' },
   { id: 'link', label: 'Link inspector' },
   { id: 'charts', label: 'Charts' },
+  { id: 'sweep', label: 'Sweeps' },
 ];
 
 export interface BottomApi {
-  update(s: Scenario, a: Analysis): void;
+  update(s: Scenario, a: Analysis, timeS: number | null): void;
+  setMission(r: mission.MissionResult | null): void;
   showLink(aId: string, bId: string): void;
 }
 
-export function createBottom(root: HTMLElement, o: { store: Store; client: ModelClient; lib: scenario.Library; onHighlight(flowId: string | null): void }): BottomApi {
+export function createBottom(
+  root: HTMLElement,
+  o: { store: Store; client: ModelClient; runner: ModelClient; lib: scenario.Library; onHighlight(flowId: string | null): void; onTime(t: number): void },
+): BottomApi {
+  let run: mission.MissionResult | null = null;
+  let timeS: number | null = null;
+  let modeChart: uPlot | null = null;
   let active: TabId = 'flows';
   let last: { s: Scenario; a: Analysis } | null = null;
   let link: [string, string] | null = null;
@@ -38,6 +49,8 @@ export function createBottom(root: HTMLElement, o: { store: Store; client: Model
   const buttons = TABS.map((t) => h('button', { type: 'button', role: 'tab', class: 'tab', id: `tab-${t.id}`, onclick: () => select(t.id) }, t.label));
   root.replaceChildren(h('div', { class: 'tabbar', role: 'tablist' }, ...buttons), ...panes.values());
   const charts = createCharts(panes.get('charts')!, o);
+  const missionPane = createMissionPane(panes.get('mission')!, { onTime: o.onTime });
+  const sweepPane = createSweepPane(panes.get('sweep')!, { runner: o.runner, store: o.store, lib: o.lib });
 
   function select(id: TabId) {
     active = id;
@@ -47,12 +60,23 @@ export function createBottom(root: HTMLElement, o: { store: Store; client: Model
   }
 
   function draw() {
+    if (active === 'sweep') return sweepPane.visible();
     if (!last) return;
     const { s, a } = last;
     const pane = panes.get(active)!;
+    if (active === 'mission') return missionPane.update(o.store.get(), run, timeS);
     if (active === 'flows') pane.replaceChildren(flowsView(s, a));
     else if (active === 'network') pane.replaceChildren(networkView(s, a));
-    else if (active === 'link') pane.replaceChildren(linkView(s, a));
+    else if (active === 'link') {
+      modeChart?.destroy();
+      modeChart = null;
+      pane.replaceChildren(linkView(s, a));
+      if (run && link) {
+        const host = h('div', { class: 'chart-host mode-time' });
+        pane.append(host);
+        modeChart = linkModeChart(host, run, link[0], link[1], o.lib.modes, (id) => name(s, id), timeS);
+      }
+    }
     else charts.update(s, a);
   }
 
@@ -271,8 +295,13 @@ export function createBottom(root: HTMLElement, o: { store: Store; client: Model
 
   select('flows');
   return {
-    update(s, a) {
+    update(s, a, t) {
       last = { s, a };
+      timeS = t;
+      draw();
+    },
+    setMission(r) {
+      run = r;
       draw();
     },
     showLink(aId, bId) {

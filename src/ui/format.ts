@@ -34,3 +34,11 @@ export function dms(v: number, pos: string, neg: string): string {
   const s = (mf - m) * 60;
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″${v < 0 ? neg : pos}`;
 }
+/** Mission time as h:mm:ss. */
+export const hms = (s: number): string => {
+  if (!Number.isFinite(s)) return '—';
+  const t = Math.round(s);
+  return `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+/** Duration as hours with 2 decimals. */
+export const hours = (s: number): string => (Number.isFinite(s) ? `${(s / 3600).toFixed(2)} h` : '—');

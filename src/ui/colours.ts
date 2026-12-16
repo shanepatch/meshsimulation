@@ -13,3 +13,7 @@ export function colourFor(n: Pick<scenario.ScenarioNode, 'role'>, index: number)
 export const MODE_COLOURS = ['#b2182b', '#d6604d', '#f4a582', '#d8b365', '#92c5de', '#4393c3', '#2166ac', '#053061'];
 export const FAIL_COLOUR = '#888888';
 export const SAT_COLOUR = '#7B3FA0';
+/** Sequential one-hue ramp (light → dark blue) for sweep heatmaps. */
+export const SEQ_RAMP = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+/** Requirement not met (shading on time charts). */
+export const NOT_MET_FILL = 'rgba(179, 38, 30, 0.14)';
