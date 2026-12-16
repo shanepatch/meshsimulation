@@ -1,3 +1,5 @@
+import type { scenario } from '../model';
+
 /**
  * Messages between the UI and the model worker. The UI never does maths (CLAUDE.md): every analysis runs
  * in the worker, which also holds the HiGHS LP solver for the ideal mode. Sweeps (M6) use the same worker.
@@ -10,5 +12,8 @@ export interface SelfTestResult {
   ms: number;
 }
 
-export type Request = { id: number; kind: 'selfTest' };
-export type Response = { id: number; ok: true; result: SelfTestResult } | { id: number; ok: false; error: string };
+export type Request =
+  | { id: number; kind: 'selfTest' }
+  | { id: number; kind: 'analyse'; scenario: scenario.Scenario; lib: Pick<scenario.Library, 'modes' | 'numerology'> };
+export type Results = { selfTest: SelfTestResult; analyse: scenario.ScenarioAnalysis };
+export type Response = { id: number; ok: true; result: Results[keyof Results] } | { id: number; ok: false; error: string };

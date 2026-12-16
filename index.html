@@ -13,11 +13,13 @@
       <div id="summary" class="summary" aria-live="polite"></div>
       <div class="topbar-actions">
         <div id="units" class="units" aria-label="Units"></div>
+        <div class="actions" role="toolbar" aria-label="Scenario">
+          <button id="reset" type="button" class="btn-quiet" title="Discard changes and restore the reference mission">Reset</button>
+        </div>
       </div>
     </header>
     <div class="layout">
       <aside id="inputs" class="sidebar" aria-label="Inputs">
-        <p class="muted">Scenario, nodes and flows arrive in the next step (M5b).</p>
       </aside>
       <main class="main">
         <div id="map" class="map" role="application" aria-label="Network map"></div>

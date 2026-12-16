@@ -1,6 +1,6 @@
-import type { Request, Response, SelfTestResult } from '../worker/protocol';
+import type { Request, Response, Results } from '../worker/protocol';
 
-type Kinds = { selfTest: SelfTestResult };
+type Kinds = Results;
 type Payload<K extends keyof Kinds> = Omit<Extract<Request, { kind: K }>, 'id' | 'kind'>;
 
 /** Promise wrapper around the model worker. */

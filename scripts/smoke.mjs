@@ -23,10 +23,11 @@ try {
   page.on('requestfailed', (r) => r.url().startsWith(`http://localhost:${port}`) && errors.push(`request failed: ${r.url()}`));
   await page.goto(`http://localhost:${port}/`);
   await page.locator('#first-run button').click();
-  await page.waitForFunction(() => /ready|failed/.test(document.getElementById('summary')?.textContent ?? ''), null, { timeout: 30000 });
+  await page.waitForFunction(() => /C2 margin|failed/.test(document.getElementById('summary')?.textContent ?? ''), null, { timeout: 30000 });
   const summary = await page.locator('#summary').textContent();
   console.log('summary:', summary);
-  if (!/ready · LP check 9\.471×/.test(summary ?? '')) throw new Error(`unexpected worker status: ${summary}`);
+  // Reference mission (midpoint snapshot): C2 over Velaris, 128k/50k = 2.56×, ideal LP the same.
+  if (!/C2 margin2\.56×ideal 2\.56×/.test(summary ?? '')) throw new Error(`unexpected analysis: ${summary}`);
   const shot = process.argv[2];
   if (shot) await page.screenshot({ path: shot });
   const real = errors.filter((e) => !/Failed to load resource/.test(e) || /localhost/.test(e));

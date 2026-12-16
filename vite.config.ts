@@ -16,7 +16,7 @@ function publicBuild(): Plugin {
     name: 'meshsimulation-public-build',
     enforce: 'pre',
     transform(code, id) {
-      if (!PUBLIC_BUILD || !id.replace(/\\/g, '/').includes('/src/model/propagation/fixtures/')) return null;
+      if (!PUBLIC_BUILD || !/\/src\/model\/(propagation|scenario)\/fixtures\//.test(id.replace(/\\/g, '/'))) return null;
       const out = code
         .split('\n')
         .map((line) => {

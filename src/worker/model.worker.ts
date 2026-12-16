@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import highsLoader from 'highs';
 import wasmUrl from 'highs/runtime?url';
-import { mesh } from '../model';
+import { mesh, scenario } from '../model';
 import type { Request, Response, SelfTestResult } from './protocol';
 
 /** Model worker: runs every analysis off the UI thread. HiGHS is loaded once, from the bundled wasm. */
@@ -31,6 +31,9 @@ self.onmessage = async (e: MessageEvent<Request>) => {
     switch (req.kind) {
       case 'selfTest':
         res = { id: req.id, ok: true, result: await selfTest() };
+        break;
+      case 'analyse':
+        res = { id: req.id, ok: true, result: scenario.analyseScenario(req.scenario, req.lib, req.scenario.ideal ? await getSolver() : undefined) };
         break;
     }
   } catch (err) {

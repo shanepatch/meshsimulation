@@ -207,3 +207,19 @@ body.printing .map { height: 125mm; flex: none; }
 body.printing .bottom { height: auto; }
 body.printing .bottom .pane:not([hidden]) { display: flex; }
 body.printing .pane-leg, body.printing .pane-range { height: 75mm; flex: none; }
+
+/* Mesh Planner additions */
+.tag-assumed { margin-left: auto; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #8a5a00; background: #fff4e0; border: 1px solid #e0b060; border-radius: 10px; padding: 0 7px; }
+.scenario-name { margin: 0 0 6px; font-weight: 600; }
+.add-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.add-row select { flex: 1; font: inherit; padding: 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--ink); }
+.add-row .btn-quiet { margin-top: 0; white-space: nowrap; }
+.node-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-quiet.danger { color: var(--warn); }
+.btn-quiet.small { padding: 2px 8px; font-size: 0.8rem; }
+.class-row, .flow-row { border-top: 1px solid var(--line); padding-top: 4px; margin-top: 6px; }
+.class-name { font-weight: 600; font-size: 0.88rem; display: flex; gap: 6px; align-items: center; }
+h3.sub { font-size: 0.82rem; margin: 10px 0 2px; color: var(--muted); }
+.sub-panel { border-top: 1px solid var(--line); padding: 4px 0; }
+.sub-panel > summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+.tile.flag { border-left-color: var(--warn); }

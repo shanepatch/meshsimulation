@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dist = process.argv[2] ?? 'dist';
-const fixture = readFileSync('src/model/propagation/fixtures/nmp1983.ts', 'utf8');
+const fixture = ['src/model/propagation/fixtures/nmp1983.ts', 'src/model/scenario/fixtures/reference.ts'].map((f) => readFileSync(f, 'utf8')).join('\n');
 const forbidden = new Set();
 for (const line of fixture.split('\n')) {
   if (line.includes('@public-round')) for (const m of line.matchAll(/-?\d+\.\d+/g)) {

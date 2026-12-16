@@ -1,25 +1,152 @@
 {
   "$comment": "Mesh MAC and traffic assumptions (SPEC §6). Class priorities are editable (lower = served first); video rate is set per flow. MeshUltra's MAC is not public: every value is assumed until DTC data or flight-test calibration (§11.1) replaces it.",
   "mac": {
-    "eta0": { "value": 0.8, "source": "assumed", "ref": "SPEC §6.4", "note": "Airtime efficiency for a pair of nodes" },
-    "deltaPerNode": { "value": 0.01, "source": "assumed", "ref": "SPEC §6.4", "note": "Airtime cost per node in the collision domain (beacons, routing, slots, guard)" },
-    "etaFloor": { "value": 0.1, "source": "assumed", "ref": "SPEC §6.4" },
-    "schedulingFactor": { "value": 0.85, "source": "assumed", "ref": "SPEC §6.4", "note": "Applies in the §6.8 tests too (agreed 15 Dec 2026)" },
-    "interferenceMarginDb": { "value": 6, "source": "assumed", "ref": "SPEC §6.3", "note": "A transmitter is heard when its mean SNR at the receiver ≥ lowest mode's required SNR − 6 dB" },
-    "slotDelayS": { "value": 0.01, "source": "assumed", "ref": "SPEC §6.7" }
+    "eta0": {
+      "value": 0.8,
+      "source": "assumed",
+      "ref": "SPEC §6.4",
+      "note": "Airtime efficiency for a pair of nodes"
+    },
+    "deltaPerNode": {
+      "value": 0.01,
+      "source": "assumed",
+      "ref": "SPEC §6.4",
+      "note": "Airtime cost per node in the collision domain (beacons, routing, slots, guard)"
+    },
+    "etaFloor": {
+      "value": 0.1,
+      "source": "assumed",
+      "ref": "SPEC §6.4"
+    },
+    "schedulingFactor": {
+      "value": 0.85,
+      "source": "assumed",
+      "ref": "SPEC §6.4",
+      "note": "Applies in the §6.8 tests too (agreed 15 Dec 2026)"
+    },
+    "interferenceMarginDb": {
+      "value": 6,
+      "source": "assumed",
+      "ref": "SPEC §6.3",
+      "note": "A transmitter is heard when its mean SNR at the receiver ≥ lowest mode's required SNR − 6 dB"
+    },
+    "slotDelayS": {
+      "value": 0.01,
+      "source": "assumed",
+      "ref": "SPEC §6.7"
+    }
   },
   "classes": [
-    { "id": "c2-up", "label": "C2 uplink (GCS → UAV)", "priority": 1, "isC2": true, "rateBps": { "value": 20000, "source": "assumed", "ref": "SPEC §6.5" }, "packetBytes": { "value": 64, "source": "assumed", "note": "MAVLink command" } },
-    { "id": "c2-down", "label": "C2 downlink (telemetry)", "priority": 1, "isC2": true, "rateBps": { "value": 50000, "source": "assumed", "ref": "SPEC §6.5" }, "packetBytes": { "value": 128, "source": "assumed" } },
-    { "id": "status", "label": "Relay status (per relay → controlling station)", "priority": 2, "rateBps": { "value": 10000, "source": "assumed", "ref": "SPEC §6.5" }, "packetBytes": { "value": 128, "source": "assumed" } },
-    { "id": "video", "label": "Payload video", "priority": 3, "isVideo": true, "rateBps": { "value": 2000000, "source": "assumed", "ref": "SPEC §6.5" }, "packetBytes": { "value": 1316, "source": "assumed", "note": "7 × 188-byte MPEG-TS packets" } }
+    {
+      "id": "c2-up",
+      "label": "C2 uplink (GCS → UAV)",
+      "priority": 1,
+      "isC2": true,
+      "rateBps": {
+        "value": 20000,
+        "source": "assumed",
+        "ref": "SPEC §6.5"
+      },
+      "packetBytes": {
+        "value": 64,
+        "source": "assumed",
+        "note": "MAVLink command"
+      }
+    },
+    {
+      "id": "c2-down",
+      "label": "C2 downlink (telemetry)",
+      "priority": 1,
+      "isC2": true,
+      "rateBps": {
+        "value": 50000,
+        "source": "assumed",
+        "ref": "SPEC §6.5"
+      },
+      "packetBytes": {
+        "value": 128,
+        "source": "assumed"
+      }
+    },
+    {
+      "id": "status",
+      "label": "Relay status (per relay → controlling station)",
+      "priority": 2,
+      "rateBps": {
+        "value": 10000,
+        "source": "assumed",
+        "ref": "SPEC §6.5"
+      },
+      "packetBytes": {
+        "value": 128,
+        "source": "assumed"
+      }
+    },
+    {
+      "id": "video",
+      "label": "Payload video",
+      "priority": 3,
+      "isVideo": true,
+      "rateBps": {
+        "value": 1000000,
+        "source": "assumed",
+        "ref": "SPEC §6.5",
+        "note": "H.265 at 1 Mbit/s (Shane, 16 Dec 2026); replaces the spec's 2 Mbit/s default. Choose per flow from videoPresets."
+      },
+      "packetBytes": {
+        "value": 1316,
+        "source": "assumed",
+        "note": "7 × 188-byte MPEG-TS packets"
+      }
+    }
   ],
   "requirements": {
-    "c2MarginFactor": { "value": 2, "source": "assumed", "ref": "SPEC §6.5", "note": "C2 alone must be able to scale to 2× its demand" },
-    "c2RoundTripLimitS": { "value": 2.0, "source": "assumed", "ref": "SPEC §6.5, §6.9", "note": "Set by Shane 16 Dec 2026 (replaces 0.5 s one-way): GEO at both ends ≈ 1.7 s round trip must pass" },
-    "failsafeTimeoutS": { "value": 20, "source": "assumed", "ref": "SPEC §6.9", "note": "C2 link-loss failsafe timeout; set by Shane 16 Dec 2026, editable" },
-    "failsafeMarginS": { "value": 1, "source": "assumed", "ref": "SPEC §6.9", "note": "Flag when the failsafe timeout < round trip + this margin" },
-    "videoMinBps": { "value": 64000, "source": "assumed", "ref": "SPEC §6.9" }
+    "c2MarginFactor": {
+      "value": 2,
+      "source": "assumed",
+      "ref": "SPEC §6.5",
+      "note": "C2 alone must be able to scale to 2× its demand"
+    },
+    "c2RoundTripLimitS": {
+      "value": 2.0,
+      "source": "assumed",
+      "ref": "SPEC §6.5, §6.9",
+      "note": "Set by Shane 16 Dec 2026 (replaces 0.5 s one-way): GEO at both ends ≈ 1.7 s round trip must pass"
+    },
+    "failsafeTimeoutS": {
+      "value": 20,
+      "source": "assumed",
+      "ref": "SPEC §6.9",
+      "note": "C2 link-loss failsafe timeout; set by Shane 16 Dec 2026, editable"
+    },
+    "failsafeMarginS": {
+      "value": 1,
+      "source": "assumed",
+      "ref": "SPEC §6.9",
+      "note": "Flag when the failsafe timeout < round trip + this margin"
+    },
+    "videoMinBps": {
+      "value": 64000,
+      "source": "assumed",
+      "ref": "SPEC §6.9"
+    }
   },
-  "policy": { "c2Priority": { "value": "strict", "source": "assumed", "note": "C2 > relay status > video; how MeshUltra prioritises traffic is not public (SPEC §13)" } }
+  "policy": {
+    "c2Priority": {
+      "value": "strict",
+      "source": "assumed",
+      "note": "C2 > relay status > video; how MeshUltra prioritises traffic is not public (SPEC §13)"
+    }
+  },
+  "videoPresets": [
+    {
+      "id": "h265-1m",
+      "label": "H.265, 1 Mbit/s",
+      "rateBps": {
+        "value": 1000000,
+        "source": "assumed",
+        "note": "Shane, 16 Dec 2026: payload camera and codec not yet known"
+      }
+    }
+  ]
 }
