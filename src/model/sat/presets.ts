@@ -18,6 +18,8 @@ export interface SatServicePreset {
   downBps: V<number | null>;
   availability: V<number>;
   minElevationDeg: V<number>;
+  outagesPerHour?: V<number>;
+  outageMeanS?: V<number>;
 }
 
 export function serviceFromPreset(p: SatServicePreset): SatService {
@@ -35,5 +37,7 @@ export function serviceFromPreset(p: SatServicePreset): SatService {
   if (p.satLonDeg) s.satLonDeg = p.satLonDeg.value;
   if (p.gateway) s.gateway = { latDeg: p.gateway.latDeg.value, lonDeg: p.gateway.lonDeg.value, altM: p.gateway.altM.value };
   if (p.passDelayS) s.passDelayS = p.passDelayS.value;
+  if (p.outagesPerHour) s.outagesPerHour = p.outagesPerHour.value;
+  if (p.outageMeanS) s.outageMeanS = p.outageMeanS.value;
   return s;
 }

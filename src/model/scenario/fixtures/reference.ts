@@ -42,3 +42,44 @@ export function referenceScenario(lib: Library): Scenario {
     ideal: true,
   };
 }
+
+/**
+ * The reference mission as a time-stepped logistics delivery (SPEC §7.1, M6): the UAV launches from ship A's
+ * deck, cruises at 400 ft to ship B, hovers at 200 ft for the delivery and returns. Both ships stationary
+ * by default (give ship B a `velocity` to make it steam). Phoenix figures from the operator manual with a
+ * 30 % landing reserve (Shane, 16 Dec 2026).
+ */
+export function referenceMission(lib: Library): Scenario {
+  const s = referenceScenario(lib);
+  const d = lib.missionDefaults;
+  const p = lib.platforms.find((x) => x.id === 'arace-phoenix');
+  if (!p?.cruiseSpeedMps || !p.enduranceS || !p.maxRangeM || !p.verticalSpeedMps) throw new Error('Phoenix preset lacks performance figures');
+  const shipA = s.nodes.find((n) => n.id === 'shipA')!;
+  const nodes = s.nodes.map((n) => (n.id === 'uav' ? { ...n, position: shipA.position, antennaHeightM: d.deckAltM } : n));
+  return {
+    ...s,
+    name: 'Reference mission: ship-to-ship delivery',
+    nodes,
+    ideal: false,
+    seed: d.seed,
+    mission: {
+      template: 'logistics',
+      uavId: 'uav',
+      launchId: 'shipA',
+      receiveId: 'shipB',
+      deckAltM: d.deckAltM,
+      cruiseAltM: d.cruiseAltM,
+      delivery: d.delivery,
+      hoverAltM: d.hoverAltM,
+      holdS: d.holdS,
+      cruiseSpeedMps: p.cruiseSpeedMps,
+      verticalSpeedMps: p.verticalSpeedMps,
+      turnRateDegS: d.turnRateDegS,
+      returnToLaunch: true,
+      stepS: d.stepS,
+      enduranceS: p.enduranceS,
+      maxRangeM: p.maxRangeM,
+      landingReserveFraction: d.landingReserveFraction,
+    },
+  };
+}

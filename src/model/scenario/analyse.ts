@@ -1,4 +1,4 @@
-import { allLinkRecords, type LinkRecord } from '../links/linkRecord';
+import { linkRecord, type LinkRecord } from '../links/linkRecord';
 import type { LinkSettings, MeshNode } from '../links/types';
 import { allocate, type Allocation } from '../mesh/allocate';
 import { meshFromLinks } from '../mesh/fromLinks';
@@ -73,7 +73,44 @@ export function scenarioFlows(s: Scenario): Flow[] {
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-export function analyseScenario(s: Scenario, lib: Pick<Library, 'modes' | 'numerology'>, solver?: LpSolver): ScenarioAnalysis {
+/**
+ * Link cache for time stepping (SPEC §7: "cache links whose end positions have not changed"). Keyed by both
+ * end nodes' full model parameters (and any node a directional antenna tracks); valid for one scenario's
+ * link settings, so make a new cache per run.
+ */
+export type LinkCache = Map<string, LinkRecord>;
+
+function linkKey(a: MeshNode, b: MeshNode, byId: ReadonlyMap<string, MeshNode>): string {
+  const tracked = (n: MeshNode) => {
+    const bs = n.antenna.boresight;
+    return bs && 'trackNodeId' in bs ? byId.get(bs.trackNodeId)?.position ?? null : null;
+  };
+  return JSON.stringify([a, b, tracked(a), tracked(b)]);
+}
+
+export function linkRecordsCached(nodes: readonly MeshNode[], settings: LinkSettings, cache?: LinkCache): LinkRecord[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const out: LinkRecord[] = [];
+  for (let i = 0; i < nodes.length; i++)
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i]!;
+      const b = nodes[j]!;
+      if (!cache) {
+        out.push(linkRecord(a, b, settings, byId));
+        continue;
+      }
+      const k = linkKey(a, b, byId);
+      let r = cache.get(k);
+      if (!r) {
+        r = linkRecord(a, b, settings, byId);
+        cache.set(k, r);
+      }
+      out.push(r);
+    }
+  return out;
+}
+
+export function analyseScenario(s: Scenario, lib: Pick<Library, 'modes' | 'numerology'>, solver?: LpSolver, linkCache?: LinkCache): ScenarioAnalysis {
   const sea = resolveSea({ seaState: s.env.seaState });
   const nodes = s.nodes.map((n) => toMeshNode(n, sea));
   const settings: LinkSettings = {
@@ -88,7 +125,7 @@ export function analyseScenario(s: Scenario, lib: Pick<Library, 'modes' | 'numer
     numerology: lib.numerology,
   };
   const t0 = now();
-  const links = allLinkRecords(nodes, settings);
+  const links = linkRecordsCached(nodes, settings, linkCache);
   const t1 = now();
   const lowest = Math.min(...lib.modes.map((m) => m.requiredSnrDb));
   const base = meshFromLinks(

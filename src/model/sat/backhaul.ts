@@ -32,6 +32,9 @@ export interface SatService {
   availability: number;
   /** GEO: below this elevation the terminal is treated as having no service. */
   minElevationDeg: number;
+  /** LEO handover outages for time stepping (M6): mean rate (per hour) and mean duration (s). */
+  outagesPerHour?: number;
+  outageMeanS?: number;
 }
 
 export interface Attachment {

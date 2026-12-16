@@ -43,6 +43,22 @@ export interface PlatformPreset {
   feederLossDb: number;
   extraLossDb: number;
   trackPeer: boolean;
+  /** UAV performance (M6): cruise speed, endurance and range as published, VTOL vertical speed. */
+  cruiseSpeedMps?: number;
+  enduranceS?: number;
+  maxRangeM?: number;
+  verticalSpeedMps?: number;
+}
+export interface MissionDefaults {
+  deckAltM: number;
+  cruiseAltM: number;
+  hoverAltM: number;
+  delivery: 'hover' | 'land';
+  holdS: number;
+  turnRateDegS: number;
+  stepS: number;
+  landingReserveFraction: number;
+  seed: number;
 }
 export interface VideoPreset {
   id: string;
@@ -65,6 +81,7 @@ export interface Library {
   services: SatService[];
   internetDelayS: number;
   defaultPolicy: 'meshPreferred' | 'satPreferred' | 'both';
+  missionDefaults: MissionDefaults;
 }
 
 const v = <T>(x: unknown): T => (x as V<T>).value;
@@ -106,6 +123,10 @@ export function buildLibrary(f: PresetFiles): Library {
     feederLossDb: vOr<number>(p.feederLossDb, 0),
     extraLossDb: vOr<number>(p.airframeLossDb, 0),
     trackPeer: !!p.trackPeer,
+    cruiseSpeedMps: vOr<number | undefined>(p.cruiseSpeedMps, undefined),
+    enduranceS: vOr<number | undefined>(p.enduranceS, undefined),
+    maxRangeM: vOr<number | undefined>(p.maxRangeM, undefined),
+    verticalSpeedMps: vOr<number | undefined>(p.verticalSpeedMps, undefined),
   }));
   const phy = f.phy;
   const num = phy.numerology as Json;
@@ -130,7 +151,20 @@ export function buildLibrary(f: PresetFiles): Library {
   }));
   const videoPresets = ((mesh.videoPresets as Json[] | undefined) ?? []).map((p) => ({ id: p.id as string, label: p.label as string, rateBps: v<number>(p.rateBps) }));
   const sat = f.satellite;
+  const mi = (mesh.mission ?? {}) as Json;
+  const missionDefaults: MissionDefaults = {
+    deckAltM: vOr(mi.deckAltM, 9.144),
+    cruiseAltM: vOr(mi.cruiseAltM, 121.92),
+    hoverAltM: vOr(mi.hoverAltM, 60.96),
+    delivery: vOr<'hover' | 'land'>(mi.delivery, 'hover'),
+    holdS: vOr(mi.holdS, 300),
+    turnRateDegS: vOr(mi.turnRateDegS, 3),
+    stepS: vOr(mi.stepS, 5),
+    landingReserveFraction: vOr(mi.landingReserveFraction, 0.3),
+    seed: vOr(mi.seed, 1),
+  };
   return {
+    missionDefaults,
     radios,
     antennas,
     platforms,

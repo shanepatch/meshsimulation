@@ -138,6 +138,18 @@
       "note": "C2 > relay status > video; how MeshUltra prioritises traffic is not public (SPEC §13)"
     }
   },
+  "mission": {
+    "$comment": "Logistics delivery template defaults (SPEC §7, §7.1; M6). Heights are antenna heights (m).",
+    "deckAltM": { "value": 9.144, "source": "assumed", "ref": "SPEC §7.1", "note": "About 30 ft above the waterline (flight deck)" },
+    "cruiseAltM": { "value": 121.92, "source": "assumed", "ref": "SPEC §7.1", "note": "400 ft, separation from helicopters" },
+    "hoverAltM": { "value": 60.96, "source": "assumed", "ref": "SPEC §7.1", "note": "About 200 ft, lowering the load on a strop" },
+    "delivery": { "value": "hover", "source": "assumed", "ref": "SPEC §7.1", "note": "hover or land" },
+    "holdS": { "value": 300, "source": "assumed", "note": "Delivery hold over the receiving ship" },
+    "turnRateDegS": { "value": 3, "source": "assumed", "note": "Standard rate-one turn; sets the bank angle used for satellite masking" },
+    "stepS": { "value": 5, "source": "assumed", "ref": "SPEC §7 default time step" },
+    "landingReserveFraction": { "value": 0.3, "source": "assumed", "ref": "Shane, 16 Dec 2026", "note": "Typical 30 % battery on landing" },
+    "seed": { "value": 1, "source": "assumed", "note": "Seed for random draws (LEO handover outages)" }
+  },
   "videoPresets": [
     {
       "id": "h265-1m",

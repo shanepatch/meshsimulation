@@ -10,7 +10,7 @@ import type { SatService } from '../sat/backhaul';
 
 /**
  * A scenario (SPEC §7): everything one analysis needs, as plain JSON-safe data in SI units.
- * M5 analyses one moment in time; tracks and time stepping arrive in M6.
+ * `analyseScenario` analyses one moment in time; `runMission` (M6) steps a mission through time.
  */
 export type NodeRole = 'c2' | 'relay' | 'endpoint';
 
@@ -49,6 +49,35 @@ export interface ScenarioNode {
   headingDeg: number;
   /** Satellite or terrestrial internet attachment (SPEC §6.9); absent = none. */
   sat?: SatAttachmentSpec;
+  /** Steady course and speed (ships, M6): position at time t = position moved along the course by speed·t. */
+  velocity?: { courseDeg: number; speedMps: number };
+}
+
+/**
+ * Logistics delivery mission (SPEC §7, §7.1; M6). The UAV node flies from the launch node (a ship) to the
+ * receiving node (which may be moving), delivers, and returns. Heights are antenna heights (m).
+ */
+export interface LogisticsMission {
+  template: 'logistics';
+  uavId: string;
+  launchId: string;
+  receiveId: string;
+  /** Height of the UAV on the deck (antenna, above the waterline). */
+  deckAltM: number;
+  cruiseAltM: number;
+  delivery: 'hover' | 'land';
+  hoverAltM: number;
+  holdS: number;
+  cruiseSpeedMps: number;
+  verticalSpeedMps: number;
+  turnRateDegS: number;
+  returnToLaunch: boolean;
+  /** Time step (s), SPEC §7 default 5 s. */
+  stepS: number;
+  /** Platform endurance (s) and range (m) as published; the usable share is (1 − landing reserve). */
+  enduranceS: number;
+  maxRangeM: number;
+  landingReserveFraction: number;
 }
 
 export interface TrafficClass {
@@ -90,4 +119,7 @@ export interface Scenario {
   satellite: { policy: SatPolicy; internetDelayS: number; services: SatService[] };
   /** Also solve the ideal multi-path LP for comparison (SPEC §6.6). */
   ideal: boolean;
+  /** Seed for every random draw (LEO handover outages, M6). */
+  seed?: number;
+  mission?: LogisticsMission;
 }
