@@ -1,0 +1,102 @@
+name: Test, version & deploy Maritime Mesh Planner
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time, and never cancel one midway through an upload.
+concurrency:
+  group: deploy-meshsimulation
+  cancel-in-progress: false
+
+# Needed to push the version bump and tag back to the repository.
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v7
+        with:
+          # The branch itself, not a detached HEAD, so the version bump can be pushed back.
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Nothing reaches the web host unless the model (the copied Range Planner validation cases, §6.8 mesh cases and §7.1 horizons) is green.
+      - name: Test
+        run: npm test
+
+      - name: Type check
+        run: npm run typecheck
+
+      # major.minor.patch. Patch by default; put [minor] or [major] in the commit subject to bump
+      # further, or [no-bump] to redeploy unchanged. Subject line only, so a commit that merely
+      # documents these tokens in its body doesn't trigger them.
+      - name: Bump version
+        id: bump
+        run: |
+          MESSAGE=$(git log -1 --pretty=%s)
+          LEVEL=patch
+          case "$MESSAGE" in
+            *"[major]"*)   LEVEL=major ;;
+            *"[minor]"*)   LEVEL=minor ;;
+            *"[no-bump]"*) LEVEL=none ;;
+          esac
+          if [ "$LEVEL" = none ]; then
+            VERSION=$(node -p "require('./package.json').version")
+          else
+            VERSION=$(npm version "$LEVEL" --no-git-tag-version | sed 's/^v//')
+          fi
+          echo "level=$LEVEL"     >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Deploying v$VERSION (bump: $LEVEL)" >> "$GITHUB_STEP_SUMMARY"
+
+      # Built after the bump, so the footer shows the new version.
+      # For a build with the preset node positions rounded and names hidden (CLAUDE.md), change this
+      # to `npm run build:public`, which also fails if any exact value reaches dist/.
+      - name: Build
+        run: npm run build
+
+      # Skipped (not failed) until the FTP secrets exist, so the first pushes stay green.
+      - name: Check whether deployment is configured
+        id: cfg
+        env:
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+        run: echo "enabled=${{ env.FTP_USERNAME != '' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to aeronsolutions.com (Mesh Planner folder)
+        if: steps.cfg.outputs.enabled == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ftp.aeronsolutions.com
+          # An FTP account chrooted to the Mesh Planner folder under public_html, so a bad run cannot
+          # reach the rest of the corporate site. Its root IS that folder, hence server-dir: /
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          server-dir: /
+          local-dir: ./dist/
+
+      # Last, so a failed build or upload never records a release that did not happen. Pushes made
+      # with GITHUB_TOKEN do not retrigger workflows, and [skip ci] guards against it regardless.
+      - name: Record the release
+        if: steps.bump.outputs.level != 'none' && steps.cfg.outputs.enabled == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "Release v${{ steps.bump.outputs.version }} [skip ci]"
+          git tag -a "v${{ steps.bump.outputs.version }}" -m "Maritime Mesh Planner v${{ steps.bump.outputs.version }}"
+          git push --follow-tags

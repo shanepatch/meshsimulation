@@ -62,7 +62,7 @@ Planning tool for maritime mesh networks of DTC BluSDR radios: ground stations, 
 - No CI yet (local `npm test` only, Shane's choice).
 
 ## Status
-- Phase 1 (M1–M4d) and M5 (static UI) done (16 Dec 2026). Next: M6 time stepping, mission template, sweeps (plan agreed 16 Dec; Phoenix cruise speed/endurance pending from Shane). Deploy like uasrange once Shane sets up FTP secrets (`FTP_USERNAME`, `FTP_PASSWORD`).
+- Phase 1 (M1–M4d) and M5 (static UI) done (16 Dec 2026). Next: M6 time stepping, mission template, sweeps (plan agreed 16 Dec; Phoenix cruise speed/endurance pending from Shane). Deploy: push to `main` → `.github/workflows/deploy.yml` (test, bump version, build, FTPS to the Mesh Planner folder on aeronsolutions.com, commit `Release vX [skip ci]`). Pull after each push.
 - Shane may change traffic prioritisation later and choose video rates by camera/codec: keep both as data.
 - 87 Mbit/s is DTC marketing: a PHY ceiling only. Shane expects ≤ 10 Mbit/s delivered (Silvus trials ≈ 4 Mbit/s with video). Never tune toward these.
 - MIMO convention: path gain from `pathGain` is per single branch, or the MRC power sum with two heights; M3 adds `mimoGainDb` for one height and `mimoGainDb − 3` for two.
